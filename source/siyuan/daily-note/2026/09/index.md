@@ -1,7 +1,7 @@
 ---
 title: '09'
-date: '2026-09-08T11:31:11+08:00'
-updated: '2026-09-08T11:31:11+08:00'
+date: '2026-09-04T19:54:53+08:00'
+updated: '2026-09-04T19:54:53+08:00'
 layout: page
 type: siyuan-note
 notebook: '学习笔记'
@@ -22,5 +22,6 @@ categories:
 
 ### 反向引用
 - [学习笔记](/siyuan/)
+- [daily note](/siyuan/daily-note/)
 
 </section>
