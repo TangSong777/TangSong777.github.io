@@ -1,7 +1,7 @@
 ---
 title: 'ESP32'
 date: '2026-08-26T17:16:28+08:00'
-updated: '2026-11-20T10:23:46+08:00'
+updated: '2026-11-30T09:05:19+08:00'
 layout: page
 type: siyuan-note
 notebook: '学习笔记'
