@@ -1,7 +1,7 @@
 ---
 title: '学习笔记'
 date: '2026-06-23T16:54:27+08:00'
-updated: '2026-11-27T10:13:00+08:00'
+updated: '2026-12-01T09:05:20+08:00'
 layout: page
 type: siyuan-note
 notebook: '学习笔记'
@@ -14,6 +14,13 @@ categories:
 
 # <span id="" style="display: none;"></span>学习笔记
 
+- [论文笔记](/siyuan/论文笔记/)
+
+  - [ROI-分割模型](/siyuan/论文笔记/ROI-分割模型/)
+  - [rPPG-远程光电容积脉搏波描记法](/siyuan/论文笔记/rPPG-远程光电容积脉搏波描记法/)
+  - [PPG-光电容积脉搏波描记法](/siyuan/论文笔记/PPG-光电容积脉搏波描记法/)
+
+    - [未命名文档](/siyuan/论文笔记/PPG-光电容积脉搏波描记法/On-the-Analysis-of-Fingertip-Photoplethysmogram-Signals/)
 
 
 
