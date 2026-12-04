@@ -51,126 +51,99 @@
 
 })();
 
-/* 图片点开放大（Round 29）
-   笔记页一屏能排十几张截图，正文里的图都按容器宽度缩过，想看清还得缩浏览器。
-   点一下铺满屏，再点任意处或按 Esc 关闭。只处理 .post-body 里的图，
-   头像、logo 之类不动；被 <a> 包住的图（可能是外链）让链接自己响应。 */
+/* Accessible image preview, including keyboard and focus restoration. */
 (function () {
-  'use strict';
-  var body = document.querySelector('.post-body');
-  if (!body) return;
+  var images = Array.from(document.querySelectorAll('.post-body img')).filter(function (image) {
+    return !image.closest('a');
+  });
 
-  var overlay = null;
-
-  function close() {
-    if (!overlay) return;
-    if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-    overlay = null;
-    document.removeEventListener('keydown', onKey);
-    document.body.style.removeProperty('overflow');
-  }
-
-  function onKey(event) {
-    if (event.key === 'Escape') close();
-  }
-
-  function open(img) {
-    overlay = document.createElement('div');
-    overlay.className = 'img-zoom-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-label', (img.alt || '图片') + ' 预览');
-    overlay.addEventListener('click', close);
-
-    var big = document.createElement('img');
-    big.src = img.currentSrc || img.src;
-    big.alt = img.alt || '';
-    /* 远端图挂了别留一块黑底空屏 */
-    big.addEventListener('error', close);
-    overlay.appendChild(big);
-
-    /* alt 是 image / 图片 这种占位词时，写出来只会添乱 */
-    var GENERIC_ALT = /^(image|img|图片|picture|photo)$/i;
-    if (img.alt && !GENERIC_ALT.test(img.alt.trim())) {
+  function zoom(image) {
+    var dialog = document.createElement('dialog');
+    dialog.className = 'img-zoom-overlay';
+    dialog.setAttribute('aria-label', '图片预览');
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'img-zoom-close';
+    close.textContent = '关闭';
+    close.addEventListener('click', function () { dialog.close(); });
+    var large = document.createElement('img');
+    large.src = image.currentSrc || image.src;
+    large.alt = image.alt;
+    large.addEventListener('error', function () { dialog.close(); });
+    dialog.append(close, large);
+    if (image.alt && !/^(image|img|图片|picture|photo)$/i.test(image.alt.trim())) {
       var caption = document.createElement('p');
       caption.className = 'img-zoom-caption';
-      caption.textContent = img.alt;
-      overlay.appendChild(caption);
+      caption.textContent = image.alt;
+      dialog.append(caption);
     }
-
-    document.body.appendChild(overlay);
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', onKey);
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', function () {
+      dialog.remove();
+      document.body.classList.remove('image-preview-open');
+      image.focus({ preventScroll: true });
+    });
+    document.body.append(dialog);
+    document.body.classList.add('image-preview-open');
+    dialog.showModal();
   }
 
-  body.addEventListener('click', function (event) {
-    var target = event.target;
-    if (!target || target.tagName !== 'IMG') return;
-    if (target.classList.contains('site-author-image')) return;
-    if (target.closest('a')) return;
-    if (target.closest('.img-zoom-overlay')) return;
-    event.preventDefault();
-    open(target);
+  images.forEach(function (image) {
+    image.tabIndex = 0;
+    image.setAttribute('role', 'button');
+    image.setAttribute('aria-label', image.alt
+      ? '放大图片：' + image.alt
+      : '放大图片');
+    image.addEventListener('click', function () { zoom(image); });
+    image.addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      zoom(image);
+    });
   });
 })();
 
-/* 笔记详情页标题重复（Round 43）
-   siyuan 导出时正文第一个 h1 就是文档标题，而页面本身已经有 .post-title，
-   于是卡片里出现两次同样的名字（「（已归档）」这类后缀会让两者只差几个字）。
-   规则：h1 文本与页面标题相同、或页面标题以它开头，就去掉这个 h1，
-   同时删掉右侧目录里对应的条目，免得点进去是空的。 */
 (function () {
-  'use strict';
-  if (!document.body || document.body.className.indexOf('siyuan-mode') < 0) return;
+  var footer = document.querySelector('.footer-inner');
+  if (!footer) return;
+  var runtime = document.createElement('div');
+  runtime.className = 'site-runtime';
+  footer.appendChild(runtime);
+  var since = new Date('2026-09-01T00:00:00+08:00').getTime();
+  var timer;
+  var inView = typeof IntersectionObserver !== 'function';
 
-  var box = document.querySelector('.post-body');
-  var titleEl = document.querySelector('.post-title');
-  if (!box || !titleEl) return;
+  function update() {
+    var seconds = Math.max(0, Math.floor((Date.now() - since) / 1000));
+    var days = Math.floor(seconds / 86400);
+    var clock = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
+    var timeText = '建站已有 ' + days + ' 天 ' + clock.map(function (time) {
+      return String(time).padStart(2, '0');
+    }).join(':');
+    if (runtime.textContent !== timeText) runtime.textContent = timeText;
+  }
 
-  var title = (titleEl.textContent || '').trim();
-  var h1 = box.querySelector('h1');
-  if (!title || !h1) return;
+  function syncRuntime() {
+    clearInterval(timer);
+    if (document.hidden || !inView) return;
+    update();
+    timer = setInterval(update, 1000);
+  }
 
-  var text = (h1.textContent || '').trim();
-  if (!text || (text !== title && title.indexOf(text) !== 0)) return;
-
-  var id = h1.id;
-  h1.parentNode.removeChild(h1);
-  if (!id) return;
-
-  Array.prototype.forEach.call(document.querySelectorAll('.post-toc a[href]'), function (link) {
-    var href = link.getAttribute('href');
-    if (href !== '#' + id && href !== '#' + encodeURIComponent(id)) return;
-    var item = link.closest ? link.closest('li') : null;
-    if (!item || !item.parentNode) return;
-    // 笔记页的目录是「单根」结构：正文第一个 h1 就是整棵目录的根 li，
-    // 直接删会把下面所有条目一起带走，右侧栏只剩空白。
-    // 所以先把子项整体提升一级，再停掉这一条；子树层级同步 -1，缩进不跳级。
-    var childList = null;
-    for (var c = item.firstElementChild; c; c = c.nextElementSibling) {
-      if (c.tagName === 'OL') { childList = c; break; }
-    }
-    if (!childList || !childList.children.length) {
-      item.parentNode.removeChild(item);
-      return;
-    }
-    function demote(node) {
-      if (!node || node.nodeType !== 1) return;
-      if (node.className) {
-        node.className = node.className.replace(/nav-level-(\d+)/, function (m, d) {
-          var n = parseInt(d, 10) - 1;
-          return 'nav-level-' + (n < 1 ? 1 : n);
-        });
-      }
-      Array.prototype.forEach.call(node.children, demote);
-    }
-    var parentList = item.parentNode;
-    while (childList.firstChild) {
-      var moved = childList.firstChild;
-      demote(moved);
-      parentList.insertBefore(moved, item);
-    }
-    parentList.removeChild(item);
-  });
+  document.addEventListener('visibilitychange', syncRuntime);
+  update();
+  if (inView) {
+    syncRuntime();
+  } else {
+    new IntersectionObserver(function (entries) {
+      var visible = entries[entries.length - 1].isIntersecting;
+      if (inView === visible) return;
+      inView = visible;
+      syncRuntime();
+    }).observe(runtime);
+  }
 })();
 
 /* 目录为空时（例如索引页：整页唯一的 h1 就是标题本身，被判重逻辑删掉后一条不剩），

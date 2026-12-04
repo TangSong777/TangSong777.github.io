@@ -12,8 +12,6 @@
   --sy-shadow: 0 18px 50px rgba(38, 63, 55, .15);
 }
 
-.siyuan-tree-panel, .siyuan-tree-toggle, .siyuan-tree-overlay { display: none; }
-
 /* NexT reserves 320px on body for its fixed sidebar. Our reading surfaces
    size themselves against the full viewport, so keeping that padding would
    shift every supposedly centered page to the left. */
@@ -278,134 +276,6 @@ body.blog-home-mode .site-nav { box-sizing: border-box; width: 100%; }
 
 body.blog-home-mode .main-inner.index { padding-top: 26px; }
 
-.blog-home-hero {
-  align-items: center;
-  /* Round 38：暖色光斑原来是 circle(at 86% 6%) 配 50% 半径，宽度到 1180 时
-     半径约 590px，整个右半边被染成橄榄绿，里面的 CODE/BUILD/NOTE 环也糊在雾里。
-     改成显式小半径 + 更低透明度，只做角落里的一点暖光。 */
-  background:
-    radial-gradient(circle 300px at 88% 0%, rgba(217, 131, 36, .20), transparent 100%),
-    radial-gradient(circle 260px at 6% 100%, rgba(194, 91, 126, .14), transparent 100%),
-    linear-gradient(120deg, rgba(28, 68, 59, .96), rgba(85, 133, 119, .92)),
-    var(--green-deep);
-  border-radius: 24px;
-  box-shadow: 0 24px 70px rgba(43, 73, 64, .2);
-  color: white;
-  display: flex;
-  justify-content: space-between;
-  min-height: 280px;
-  overflow: hidden;
-  padding: 40px 54px;
-  position: relative;
-}
-
-.blog-home-hero::before {
-  background: linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px);
-  background-size: 38px 38px;
-  content: '';
-  inset: 0;
-  mask-image: linear-gradient(90deg, transparent, black);
-  position: absolute;
-}
-
-.blog-home-hero-inner { max-width: 650px; position: relative; z-index: 1; }
-.blog-home-eyebrow { font-size: 11px; font-weight: 750; letter-spacing: .18em; opacity: .7; }
-.blog-home-hero h1 { border: 0; color: white; font-size: clamp(30px, 3.4vw, 46px); letter-spacing: -.04em; line-height: 1.14; margin: 16px 0 12px; }
-.blog-home-hero p { font-size: 17px; line-height: 1.8; margin: 0; opacity: .82; }
-.blog-home-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
-.blog-home-actions a { background: white; border: 1px solid white; border-radius: 10px; color: var(--green-deep); font-size: 13px; font-weight: 700; padding: 11px 17px; text-decoration: none; }
-.blog-home-actions a.is-secondary { background: transparent; color: white; }
-.blog-home-actions a:hover { box-shadow: 0 8px 22px rgba(0,0,0,.14); transform: translateY(-1px); }
-
-/* hero 右侧装饰环：环与胶囊都要在深青渐变上真的看得见。
-   原先是白 13-18% 透明度，实测几乎消失。 */
-.blog-home-orbit { height: 190px; position: relative; width: 190px; z-index: 1; }
-.blog-home-orbit::before, .blog-home-orbit::after {
-  border: 1px solid rgba(255,255,255,.28);
-  border-radius: 50%;
-  content: '';
-  inset: 15px;
-  position: absolute;
-}
-.blog-home-orbit::before { box-shadow: 0 0 46px rgba(255,255,255,.07), inset 0 0 36px rgba(255,255,255,.05); }
-.blog-home-orbit::after { border-color: rgba(255,255,255,.2); inset: 52px; }
-.blog-home-orbit span {
-  backdrop-filter: blur(2px);
-  border: 1px solid rgba(255,255,255,.24);
-  border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: .12em;
-  padding: 7px 11px;
-  position: absolute;
-}
-.blog-home-orbit span:nth-child(1) { background: rgba(217,131,36,.24); border-color: rgba(217,131,36,.58); color: #ffd9a8; right: 0; top: 42px; }
-.blog-home-orbit span:nth-child(2) { background: rgba(255,255,255,.15); color: #eaf5f1; bottom: 18px; left: 52px; }
-.blog-home-orbit span:nth-child(3) { background: rgba(194,91,126,.24); border-color: rgba(194,91,126,.55); color: #ffd2de; left: 0; top: 70px; }
-
-.blog-home-layout { align-items: start; display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) 300px; margin-top: 28px; }
-.blog-home-feed, .blog-home-rail { min-width: 0; }
-.blog-home-section-title { align-items: end; display: flex; justify-content: space-between; margin: 8px 4px 14px; }
-.blog-home-section-title span { color: var(--pop-amber-deep); font-size: 10px; font-weight: 750; letter-spacing: .15em; }
-.blog-home-section-title h2 { border: 0; color: var(--sy-ink); font-size: 24px; margin: 3px 0 0; }
-.blog-home-section-title > a { border: 0; color: var(--sy-muted); font-size: 12px; text-decoration: none; }
-
-body.blog-home-mode .blog-home-feed > .post-block {
-  background: white;
-  border: 1px solid var(--sy-line);
-  border-radius: 18px;
-  box-shadow: 0 12px 34px rgba(45, 67, 59, .07);
-  margin: 0 0 28px;
-  padding: 34px 38px 30px;
-  position: relative;
-}
-body.blog-home-mode .blog-home-feed .post-header { text-align: left; }
-body.blog-home-mode .blog-home-feed .post-title { font-size: 27px; }
-body.blog-home-mode .blog-home-feed .post-meta { justify-content: flex-start; }
-body.blog-home-mode .blog-home-feed .post-body { max-height: 180px; overflow: hidden; position: relative; }
-body.blog-home-mode .blog-home-feed .post-body::after { background: linear-gradient(transparent, white); bottom: 0; content: ''; height: 72px; left: 0; pointer-events: none; position: absolute; right: 0; }
-.blog-home-readmore { background: var(--sy-accent-soft); border: 0 !important; border-radius: 8px; color: var(--green) !important; display: inline-block; font-size: 12px; font-weight: 700; margin-top: 22px; padding: 9px 13px; text-decoration: none !important; }
-
-.blog-home-rail { display: grid; gap: 16px; position: sticky; top: 22px; }
-.blog-home-profile, .blog-home-side-card { background: rgba(255,255,255,.95); border: 1px solid var(--sy-line); border-radius: 16px; box-shadow: 0 10px 28px rgba(45,67,59,.06); padding: 22px; }
-.blog-home-profile { text-align: center; }
-.blog-home-profile img { border: 4px solid var(--sy-accent-soft); border-radius: 50%; height: 82px; object-fit: cover; width: 82px; }
-.blog-home-profile h2 { border: 0; color: var(--sy-ink); font-size: 20px; margin: 13px 0 6px; }
-.blog-home-profile p { color: var(--sy-muted); font-size: 12px; margin: 0; }
-.blog-home-stats { border-top: 1px solid var(--sy-line); display: grid; grid-template-columns: repeat(2, 1fr); margin-top: 18px; padding-top: 16px; }
-.blog-home-stats > * { color: var(--sy-ink); text-decoration: none; }
-.blog-home-stats strong, .blog-home-stats span { display: block; }
-.blog-home-stats strong { font-size: 18px; }
-.blog-home-stats span span { color: var(--sy-muted); font-size: 10px; }
-.blog-home-side-label { color: var(--sy-accent); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
-.blog-home-side-card p { color: var(--muted); font-size: 13px; line-height: 1.75; margin: 11px 0 0; }
-.blog-home-side-card nav { display: grid; gap: 4px; margin-top: 10px; }
-.blog-home-side-card nav a { border: 0; border-radius: 7px; color: var(--muted); font-size: 12px; padding: 7px 8px; text-decoration: none; }
-.blog-home-side-card nav a:hover { background: var(--sy-accent-soft); color: var(--green); }
-.blog-home-site-info dl { margin: 10px 0 0; }
-.blog-home-site-info dl div { align-items: center; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; padding: 8px 0; }
-.blog-home-site-info dl div:last-child { border-bottom: 0; }
-.blog-home-site-info dt { color: var(--sy-muted); font-size: 12px; }
-.blog-home-site-info dd { color: var(--sy-ink); font-size: 12px; font-weight: 700; margin: 0; }
-
-
-@media (max-width: 900px) {
-  .blog-home-orbit { display: none; }
-  .blog-home-hero { min-height: 280px; padding: 42px 36px; }
-  .blog-home-layout { grid-template-columns: 1fr; }
-  .blog-home-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); position: static; }
-}
-
-@media (max-width: 600px) {
-  body.blog-home-mode .header-inner,
-  body.blog-home-mode .main-inner,
-  body.blog-home-mode .footer-inner { width: calc(100% - 24px) !important; }
-  .blog-home-hero { border-radius: 16px; min-height: 250px; padding: 32px 24px; }
-  .blog-home-hero h1 { font-size: 32px; }
-  .blog-home-rail { grid-template-columns: 1fr; }
-  body.blog-home-mode .blog-home-feed > .post-block { padding: 28px 22px; }
-}
-
 body.archive-mode .header,
 body.archive-mode .main,
 body.archive-mode .footer {
@@ -541,77 +411,6 @@ body.siyuan-mode {
     radial-gradient(circle at 90% 8%, rgba(224, 188, 145, .16), transparent 28rem),
     linear-gradient(180deg, var(--surface), var(--sy-bg));
 }
-
-.siyuan-tree-panel {
-  background: var(--sy-panel);
-  border-right: 1px solid var(--sy-line);
-  box-shadow: 8px 0 34px rgba(46, 72, 64, .08);
-  color: var(--sy-ink);
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  left: 0;
-  position: fixed;
-  top: 0;
-  width: 300px;
-  /* Keep the drawer above its mobile backdrop so links and touch scrolling work. */
-  z-index: 1350;
-}
-
-.siyuan-tree-header {
-  border-bottom: 1px solid var(--sy-line);
-  padding: 24px 20px 16px;
-}
-
-.siyuan-tree-home {
-  align-items: center;
-  color: var(--sy-ink);
-  display: flex;
-  font-size: 18px;
-  font-weight: 700;
-  gap: 10px;
-  text-decoration: none;
-}
-
-.siyuan-tree-home::before {
-  align-items: center;
-  background: linear-gradient(145deg, var(--sy-accent), var(--green-deep));
-  border-radius: 10px;
-  color: white;
-  content: '学';
-  display: inline-flex;
-  height: 34px;
-  justify-content: center;
-  width: 34px;
-}
-
-.siyuan-tree-subtitle { color: var(--sy-muted); font-size: 12px; margin: 8px 0 0 44px; }
-
-.siyuan-tree-search {
-  background: white;
-  border: 1px solid var(--sy-line);
-  border-radius: 9px;
-  box-sizing: border-box;
-  color: var(--sy-ink);
-  font: inherit;
-  margin-top: 16px;
-  outline: none;
-  padding: 9px 11px;
-  width: 100%;
-}
-
-.siyuan-tree-search:focus { border-color: var(--sy-accent); box-shadow: 0 0 0 3px var(--sy-accent-soft); }
-.siyuan-tree-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 12px 10px max(28px, env(safe-area-inset-bottom));
-  touch-action: pan-y;
-  -webkit-overflow-scrolling: touch;
-}
-.siyuan-tree-empty { color: var(--sy-muted); font-size: 13px; padding: 20px; text-align: center; }
 
 body.siyuan-mode .header,
 body.siyuan-mode .main,
@@ -765,112 +564,7 @@ body.siyuan-mode .sidebar-toggle {
   display: none !important;
 }
 
-.siyuan-hero {
-  /* 原来写的是 var(--amber) 140%：琥珀色落在渐变终点之外，只有最角落沾到一点，
-     绿→琥珀的过渡被压成一条硬边，看着像右下角有块黄褐色污渍。
-     收进 100% 并换成低饱和的暖沙色，过渡才连续。 */
-  /* 卡片底色只用绿系；暖色改成右上角一层很淡的琥珀光，
-     和博客首页 hero 是同一套语言，不会在角落里堆出一块沙色。 */
-  background:
-    radial-gradient(circle at 92% 6%, rgba(217, 131, 36, .24), transparent 46%),
-    linear-gradient(135deg, var(--green-deep) 0%, var(--green) 46%, var(--green-raw) 100%);
-  border-radius: 20px;
-  color: white;
-  margin: 0 0 34px;
-  overflow: hidden;
-  padding: 44px;
-  position: relative;
-}
-.siyuan-hero::after {
-  border: 1px solid rgba(255,255,255,.16);
-  border-radius: 50%;
-  content: '';
-  height: 220px;
-  position: absolute;
-  right: -70px;
-  top: -90px;
-  width: 220px;
-}
-.siyuan-hero-kicker { font-size: 12px; font-weight: 700; letter-spacing: .16em; opacity: .76; text-transform: uppercase; }
-.siyuan-hero h1 { border: 0 !important; color: white; font-size: 36px; margin: 12px 0 14px !important; }
-.siyuan-hero p { font-size: 16px; line-height: 1.8; margin: 0; max-width: 620px; opacity: .88; }
-.siyuan-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
-.siyuan-stat { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.16); border-radius: 10px; padding: 10px 14px; }
-.siyuan-stat strong { display: block; font-size: 20px; }
-.siyuan-stat span { font-size: 11px; opacity: .72; }
-.siyuan-home-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 24px 0 36px; }
-.siyuan-home-card { background: var(--paper); border: 1px solid var(--sy-line); border-radius: 14px; color: var(--sy-ink) !important; padding: 20px; text-decoration: none !important; transition: transform .18s ease, box-shadow .18s ease; }
-.siyuan-home-card:hover { box-shadow: var(--sy-shadow); transform: translateY(-3px); }
-.siyuan-home-card strong { display: block; font-size: 16px; margin-bottom: 7px; }
-.siyuan-home-card span { color: var(--sy-muted); font-size: 12px; }
-.siyuan-references { background: var(--green-wash); border: 1px solid var(--sy-line); border-radius: 14px; margin-top: 48px; padding: 8px 24px 20px; }
-.siyuan-references h2 { border-bottom: 0; font-size: 20px; }
-.siyuan-references h3 { color: var(--sy-muted); font-size: 14px; letter-spacing: .06em; }
-
-.siyuan-block-anchor {
-  display: inline-block;
-  height: 0;
-  overflow: hidden;
-  scroll-margin-top: 92px;
-  vertical-align: top;
-  width: 0;
-}
-
-.siyuan-reference-focus {
-  animation: siyuan-reference-pulse 2.8s ease-out;
-  border-radius: 8px;
-  outline: 0 solid rgba(95, 143, 130, 0);
-}
-
-@keyframes siyuan-reference-pulse {
-  0% { background: rgba(224, 181, 104, .34); outline: 8px solid rgba(224, 181, 104, .18); }
-  35% { background: rgba(224, 181, 104, .22); outline: 4px solid rgba(224, 181, 104, .1); }
-  100% { background: transparent; outline: 0 solid transparent; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .siyuan-reference-focus { animation: none; background: rgba(224, 181, 104, .22); }
-}
-
-.siyuan-tree-toggle {
-  align-items: center;
-  background: var(--sy-accent);
-  border: 0;
-  border-radius: 50%;
-  bottom: 22px;
-  box-shadow: var(--sy-shadow);
-  color: white;
-  cursor: pointer;
-  font-size: 20px;
-  height: 48px;
-  justify-content: center;
-  left: 18px;
-  position: fixed;
-  width: 48px;
-  z-index: 1400;
-}
-
-.siyuan-tree-overlay {
-  background: rgba(20, 31, 27, .38);
-  border: 0;
-  inset: 0;
-  padding: 0;
-  position: fixed;
-  z-index: 1250;
-}
-
-body.siyuan-tree-open { overflow: hidden !important; }
-
 @media (max-width: 1100px) {
-  .siyuan-tree-panel {
-    height: 100dvh;
-    max-height: 100dvh;
-    transform: translateX(-101%);
-    transition: transform .22s ease;
-  }
-  .siyuan-tree-panel.is-open { transform: translateX(0); }
-  .siyuan-tree-toggle { display: flex; }
-  .siyuan-tree-overlay.is-open { display: block; }
   body.siyuan-mode .header, body.siyuan-mode .main, body.siyuan-mode .footer {
     margin-left: 0;
     margin-right: 0;
@@ -896,7 +590,6 @@ body.siyuan-tree-open { overflow: hidden !important; }
 }
 
 @media (max-width: 600px) {
-  .siyuan-tree-panel { width: min(88vw, 320px); }
   body.siyuan-mode .header-inner,
   body.siyuan-mode .main-inner,
   body.siyuan-mode .footer-inner { width: 100% !important; }
@@ -916,9 +609,6 @@ body.siyuan-tree-open { overflow: hidden !important; }
   .post-body .table-container > table { font-size: 13px; min-width: 0; }
   .post-body .table-container th,
   .post-body .table-container td { padding: 9px 11px; }
-  .siyuan-hero { border-radius: 14px; padding: 30px 24px; }
-  .siyuan-hero h1 { font-size: 29px; }
-  .siyuan-home-grid { grid-template-columns: 1fr; }
 }
 
 .site-runtime {
@@ -1768,15 +1458,6 @@ body.siyuan-mode .post-body h6 {
 @media (max-width: 768px) {
   .site-brand-container {
     background: linear-gradient(120deg, var(--green-deep) 0%, var(--green) 55%, var(--green-raw) 100%);
-  }
-}
-
-/* 笔记页的目录开关是 position: fixed 的圆钮，桌面上放左下（挨着目录面板）合理，
-   手机上目录是抽屉，圆钮压着正文首行很难看 —— 挪到右下角，让开左侧的阅读起点。 */
-@media (max-width: 768px) {
-  .siyuan-tree-toggle {
-    left: auto;
-    right: 16px;
   }
 }
 
@@ -2671,52 +2352,6 @@ body.siyuan-mode .post-body {
     "Segoe UI Emoji", "Noto Color Emoji", system-ui, -apple-system, sans-serif;
 }
 
-/* 「文档关系 / 本文引用 / 反向引用」是 siyuan 自动生成的元信息块，
-   它在正文最末尾，本该像脚注而不是一章内容 —— 压小、变灰、加一条分隔线。 */
-body.siyuan-mode .post-body .siyuan-references {
-  border-top: 1px solid var(--sy-line);
-  margin-top: 34px;
-  padding-top: 16px;
-}
-
-body.siyuan-mode .siyuan-references h2,
-body.siyuan-mode .siyuan-references h3 {
-  border: 0;
-  color: var(--muted-2);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: .14em;
-  margin: 14px 0 6px;
-  text-transform: uppercase;
-}
-
-body.siyuan-mode .siyuan-references h2::before,
-body.siyuan-mode .siyuan-references h3::before {
-  display: none;
-}
-
-body.siyuan-mode .siyuan-references ul {
-  margin: 0;
-  padding-left: 0;
-}
-
-body.siyuan-mode .siyuan-references li {
-  list-style: none;
-  margin: 2px 0;
-}
-
-body.siyuan-mode .siyuan-references a {
-  border-bottom: 0;
-  color: var(--green);
-  font-size: 13px;
-}
-
-body.siyuan-mode .siyuan-references a:hover {
-  color: var(--green-deep);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 /* ==== Round 20：主内容列别跟固定侧栏抢中间 ==== */
 /* NexT 的 .main-inner 是「在整页宽里居中」的，但我们的侧栏是 position: fixed 贴右边，
    于是正文列居中在 1280 里、右侧 320 被侧栏占掉 —— 左边留 340、右边留 20，看着整块偏到墙上。
@@ -2946,35 +2581,6 @@ body.blog-home-mode .site-brand-container {
   }
 }
 
-
-/* ==== Round 22b：暖色光斑缩小到「角落里的一点暖意」 ==== */
-
-/* 原来那两层光斑是写死的 1350×720 / 1050×640 椭圆，圆心还放在 92% -6%：
-   1280 宽的屏上，琥珀那一层从右上角一直铺到正文顶部，导航栏底色被染成
-   米黄；430 宽的手机上直接把整屏盖住（已在 Round 22 里单独关掉）。
-   设计意图是「角落一点暖意」，所以改成固定像素、半径收小、alpha 降一档。 */
-body.blog-home-mode,
-body.blog-post-mode,
-body.archive-mode {
-  background:
-    radial-gradient(ellipse 760px 460px at 96% -14%, rgba(217, 131, 36, .20), transparent 64%),
-    radial-gradient(ellipse 620px 420px at -8% 104%, rgba(194, 91, 126, .14), transparent 62%),
-    radial-gradient(ellipse 900px 520px at 50% 46%, rgba(106, 141, 140, .09), transparent 72%),
-    linear-gradient(180deg, var(--canvas-top) 0%, var(--canvas) 42%, var(--canvas-bottom) 100%);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
-}
-
-/* hero 卡自己那两层光斑是 `circle … transparent 50%`，半径按元素尺寸算，
-   1200×380 的卡上 50% 就是 600px，暖色铺满右半边，绿→土黄的过渡像一块斜着的沙色。
-   给显式半径（420px / 360px）后才只是右上角一团光。 */
-body.blog-home-mode .blog-home-hero {
-  background:
-    radial-gradient(circle 420px at 86% 6%, rgba(217, 131, 36, .26), transparent 100%),
-    radial-gradient(circle 360px at 8% 98%, rgba(194, 91, 126, .18), transparent 100%),
-    linear-gradient(120deg, rgba(28, 68, 59, .96), rgba(85, 133, 119, .92)),
-    var(--green-deep);
-}
 
 /* ==== Round 25：右侧「文章目录」改成常开、行距统一 ====
 
@@ -3469,24 +3075,6 @@ body.archive-mode .posts-collapse .post-content > article .post-header {
     mask-image: none;
   }
 }
-/* ==== Round 35：手机上的笔记抽屉 ====
-   面板贴左边缘、直角、和遮罩之间只隔一条 1px 线，像页面被切开而不是「抽屉滑出」。
-   窄屏给右缘圆角 + 更深的投影，并把宽度收成 min(84vw, 320px)，
-   让右边留一条遮罩，读者知道「点外面能关」。
-   头部（品牌 + 副标题 + 搜索）加一条底线与极淡底色，和下面会滚动的列表分层。 */
-@media (max-width: 1100px) {
-  .siyuan-tree-panel {
-    border-radius: 0 18px 18px 0;
-    box-shadow: 18px 0 48px rgba(24, 44, 38, .18);
-    width: min(84vw, 320px);
-  }
-
-  .siyuan-tree-header {
-    border-bottom: 1px solid var(--sy-line);
-    background: rgba(255, 255, 255, .55);
-  }
-}
-
 /* ==== Round 36：文章页手机端的尾巴太秃 ====
    1) 78px 的底部内边距本来是给「笔记页左下角那颗浮动目录按钮」留位的，
       文章页没有那颗按钮，白多出一大截空白 —— 恢复成和桌面一致的 42px。

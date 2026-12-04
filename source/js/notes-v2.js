@@ -68,12 +68,14 @@
     var toggle = el('button', 'nv2-toggle', ICON.menu);
     toggle.type = 'button';
     toggle.setAttribute('aria-label', '打开学习笔记目录');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-controls', 'siyuan-document-tree');
     toggle.addEventListener('click', function () {
       var drill = document.querySelector('.siyuan-tree-toggle');
       if (drill) drill.click();
     });
 
-    var brand = el('a', 'nv2-brand', '<span class="nv2-logo" aria-hidden="true">学</span><span>学习笔记</span>');
+    var brand = el('a', 'nv2-brand', '<span class="hanlin-mark" aria-hidden="true">学</span><span>学习笔记</span>');
     brand.href = '/siyuan/';
 
     var menu = el('div', 'nv2-menu');
@@ -82,7 +84,10 @@
       var a = el('a', null, item.label);
       a.href = item.href;
       var target = item.href.replace(/\/index\.html$/, '/').replace(/\.html$/, '/');
-      if (target === '/' ? path === '/' : path.indexOf(target) === 0) a.className = 'is-active';
+      if (target === '/' ? path === '/' : path.indexOf(target) === 0) {
+        a.className = 'is-active';
+        a.setAttribute('aria-current', path === target ? 'page' : 'location');
+      }
       menu.appendChild(a);
     });
 
@@ -155,30 +160,14 @@
     } else {
       box.appendChild(buildTocFromHeadings());
     }
-    /* polish.js 的 ready() 要等 DOMContentLoaded 才跑 pruneReferenceToc()，
-       而本脚本在 defer 阶段就执行完了 —— 目录里「文档关系/本文引用/反向引用」
-       是稍后才被摘掉的，所以空目录状态要再盯一会儿。 */
-    syncTocEmpty(toc);
-    window.requestAnimationFrame(function () { syncTocEmpty(toc); });
-    window.setTimeout(function () { syncTocEmpty(toc); }, 600);
-    window.setTimeout(function () { syncTocEmpty(toc); }, 1500);
-    if (window.MutationObserver && box) {
-      new MutationObserver(function () { syncTocEmpty(toc); }).observe(box, { childList: true, subtree: true });
-    }
     return toc;
-  }
-
-  function syncTocEmpty(toc) {
-    if (!toc) return;
-    var hasLink = !!toc.querySelector('.post-toc li');
-    toc.classList.toggle('is-empty', !hasLink);
   }
 
   function buildTocFromHeadings() {
     var ol = el('ol', 'nav');
     var body = document.querySelector('.post-body');
     if (!body) return ol;
-    var heads = body.querySelectorAll('h1, h2, h3');
+    var heads = body.querySelectorAll('h1, h2, h3, h4, h5, h6');
     for (var i = 0; i < heads.length; i++) {
       var h = heads[i];
       if (!h.id) continue;
@@ -193,93 +182,70 @@
   }
 
   /* ── 目录联动：当前项高亮 + 阅读百分比 ───────────────────────────────── */
-  function bindToc(percentEl) {
+  function bindToc(toc) {
     var body = document.querySelector('.post-body');
-    if (!body) return;
-    var heads = [].slice.call(body.querySelectorAll('h1, h2, h3, h4'));
-    var links = [].slice.call(document.querySelectorAll('#nv2-toc .nav-link'));
-    if (!heads.length || !links.length) return;
-
-    /* 目录链接每次现查：TOC 会被其它脚本搬动、裁剪，
-       缓存下来的节点一旦脱离文档，加在上面的高亮就看不见了。 */
-    function linkForHeading(head) {
-      if (!head || !head.id) return null;
-      var all = document.querySelectorAll('#nv2-toc .nav-link');
-      for (var i = 0; i < all.length; i++) {
-        var id = decodeURIComponent((all[i].getAttribute('href') || '').replace(/^#/, ''));
-        if (id === head.id) return all[i];
-      }
-      return null;
-    }
-
-    /* 目录卡自己会滚（长文档 47 条塞不进 660px 高的卡片），
-       正文滚到一半以后高亮项就跑出卡片可视区了，读者再也看不出「我在第几节」。
-       这里只调整目录卡内部滚动，绝不动页面滚动位置。 */
-    function revealInToc(link) {
-      var box = document.querySelector('#nv2-toc .nv2-toc-content');
-      if (!box || !link || !link.parentNode) return;
-      var b = box.getBoundingClientRect();
-      var c = link.getBoundingClientRect();
-      var pad = 18;
-      if (c.top >= b.top + pad && c.bottom <= b.bottom - pad) return;
-      /* 用 offsetTop 算「把这一条摆中间」需要的滚动量，再夹到可滚范围内：
-         页底那几条上面还有整段子目录，按矩形差计算会停在半截上。 */
-      var li = link.parentNode;
-      var max = box.scrollHeight - box.clientHeight;
-      var target = li.offsetTop - (box.clientHeight - li.offsetHeight) / 2;
-      box.scrollTop = Math.max(0, Math.min(max, target));
-    }
-
+    var box = toc.querySelector('.nv2-toc-content');
+    var percent = toc.querySelector('.nv2-percent');
+    if (!body || !box || !percent) return;
+    var entries = [];
     var current = null;
-    var ticking = false;
-    function update() {
-      ticking = false;
-      var line = 120;
-      var active = null;
-      for (var i = 0; i < heads.length; i++) {
-        // 只认目录里存在的标题：文末「文档关系 / 本文引用 / 反向引用」会被
-        // pruneReferenceToc() 摘掉，若把它们当候选，滚到页底时高亮会整个消失。
-        if (heads[i].getBoundingClientRect().top <= line && linkForHeading(heads[i])) active = heads[i];
-      }
-      var link = active ? linkForHeading(active) : null;
-      if (link !== current) {
-        if (current) {
-          var old = current.parentNode;
-          if (old) old.classList.remove('nv2-current');
-        }
-        current = link || null;
-        if (link && link.parentNode) {
-          link.parentNode.classList.add('nv2-current');
-          revealInToc(link);
-        }
-      }
+    var frame = 0;
 
-      if (percentEl) {
-        var docH = document.documentElement.scrollHeight - window.innerHeight;
-        var pct = docH > 0 ? (window.scrollY / docH) * 100 : 0;
-        pct = Math.max(0, Math.min(100, Math.round(pct)));
-        percentEl.textContent = pct + '%';
+    function rebuild() {
+      entries = Array.from(box.querySelectorAll('.nav-link')).flatMap(function (link) {
+        var hash = link.getAttribute('href') || '';
+        if (!hash.startsWith('#')) return [];
+        try {
+          var id = decodeURIComponent(hash.slice(1));
+          var heading = document.getElementById(id);
+          return heading && body.contains(heading) ? [{ heading: heading, link: link }] : [];
+        } catch (error) { return []; }
+      });
+      toc.classList.toggle('is-empty', entries.length === 0);
+      schedule();
+    }
+
+    function update() {
+      frame = 0;
+      var remaining = document.documentElement.scrollHeight - window.innerHeight;
+      var progress = remaining > 0 ? Math.min(100, Math.max(0, Math.round(window.scrollY / remaining * 100))) : 0;
+      var label = progress + '%';
+      if (percent.textContent !== label) percent.textContent = label;
+      var threshold = Math.min(180, window.innerHeight * .24);
+      var low = 0;
+      var high = entries.length;
+      while (low < high) {
+        var mid = (low + high) >>> 1;
+        if (entries[mid].heading.getBoundingClientRect().top <= threshold) low = mid + 1;
+        else high = mid;
+      }
+      var index = remaining - window.scrollY <= 8 && remaining > 0 ? entries.length - 1 : Math.max(0, low - 1);
+      var next = entries[index]?.link || null;
+      if (current === next) return;
+      current?.parentNode?.classList.remove('nv2-current');
+      current?.removeAttribute('aria-current');
+      current = next;
+      if (!current) return;
+      current.parentNode.classList.add('nv2-current');
+      current.setAttribute('aria-current', 'location');
+      var bounds = box.getBoundingClientRect();
+      var linkBounds = current.getBoundingClientRect();
+      if (linkBounds.top < bounds.top + 12 || linkBounds.bottom > bounds.bottom - 12) {
+        box.scrollTop += linkBounds.top - bounds.top - (box.clientHeight - linkBounds.height) / 2;
       }
     }
-    function onScroll() {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(update);
+
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
     }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    // 正文高度会自己变：图片懒加载、MathJax 排版完成、引用区块被裁剪……
-    // 这些都没有 scroll 事件，靠 ResizeObserver 补一次重算，
-    // 否则「一进页面就跳到页底」时算出来没有任何高亮项，之后也不会自愈。
-    if (window.ResizeObserver) {
-      var ro = new ResizeObserver(onScroll);
-      ro.observe(body);
-    }
-    window.addEventListener('load', onScroll);
-    update();
+
+    new MutationObserver(rebuild).observe(box, { childList: true, subtree: true });
+    if ('ResizeObserver' in window) new ResizeObserver(schedule).observe(body);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    rebuild();
   }
 
-  /* ── 文章头：面包屑提到标题上方，meta 换成「发表于 / 字数 / 阅读约」 ─── */
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
   /* 主题的面包屑用 `{{ name | upper }}` 输出，于是「Python笔记」变成「PYTHON笔记」、
@@ -392,7 +358,8 @@
     up.type = 'button';
     up.setAttribute('aria-label', '回到顶部');
     up.addEventListener('click', function () {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduce ? 'instant' : 'smooth' });
     });
     box.appendChild(up);
     document.body.appendChild(box);
@@ -412,10 +379,7 @@
     buildNav();
     buildHeader();
     var toc = buildAside();
-    if (toc) {
-      var percent = toc.querySelector('.nv2-percent');
-      bindToc(percent);
-    }
+    if (toc) bindToc(toc);
     buildTail();
     buildRightside();
   }

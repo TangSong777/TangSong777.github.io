@@ -14,7 +14,7 @@ var RE_TABLE = /<table(?:\s[^>]*)?>[\s\S]*?<\/table>/g;
 
 function wrapTables(html) {
   return html.replace(RE_TABLE, function (table) {
-    return '<div class="table-container">' + table + '</div>';
+    return '<div class="table-container" tabindex="0" role="region" aria-label="可横向滑动的表格">' + table + '</div>';
   });
 }
 

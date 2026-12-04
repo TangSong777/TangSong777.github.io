@@ -1,96 +1,7 @@
-/* ─────────────────────────────────────────────────────────────
-   视觉润色层（polish）的脚本部分
-   1) 滚动揭示：内容进入视口时淡入上移（JS 挂不上的话元素保持可见）
-   2) 顶栏吸顶：滚过一屏后给 body 加 .is-scrolled，导航变成毛玻璃
-   3) 代码块复制按钮
-   4) 文章「阅读时长」提示
-
-   刻意保持零依赖、幂等、可重复执行：脚本里所有入口都先判断元素是否存在。
-   ───────────────────────────────────────────────────────────── */
 (function () {
   'use strict';
 
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* ── 1. 滚动揭示 ─────────────────────────────────────────── */
-  function setupReveal() {
-    if (reduceMotion || !('IntersectionObserver' in window)) return;
-
-    var selectors = [
-      'body.blog-home-mode .blog-home-hero',
-      'body.blog-home-mode .blog-home-feed > .post-block',
-      'body.blog-home-mode .blog-home-knowledge',
-      'body.blog-home-mode .blog-home-rail > section',
-      'body.blog-post-mode .post-block',
-      'body.archive-mode .post-block'
-    ];
-
-    var nodes = [];
-    selectors.forEach(function (sel) {
-      Array.prototype.forEach.call(document.querySelectorAll(sel), function (node) {
-        if (node.hasAttribute('data-reveal')) return;
-        node.setAttribute('data-reveal', '');
-        nodes.push(node);
-      });
-    });
-    if (!nodes.length) return;
-
-    // 同一批元素里按出现顺序做一点错位，避免整块一起跳
-    nodes.forEach(function (node, i) {
-      node.style.setProperty('--reveal-delay', (Math.min(i, 8) * 55) + 'ms');
-    });
-
-    document.documentElement.classList.add('js-reveal');
-
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add('is-in');
-        io.unobserve(entry.target);
-      });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
-
-    nodes.forEach(function (node) { io.observe(node); });
-
-    // 首屏已经在视口里的元素，下一帧直接淡入，避免「先闪一下再动画」
-    window.requestAnimationFrame(function () {
-      nodes.forEach(function (node) {
-        if (node.getBoundingClientRect().top < window.innerHeight * 0.95) {
-          node.classList.add('is-in');
-        }
-      });
-    });
-
-    // 首屏元素通常已经在视口里，IntersectionObserver 会立刻回调；
-    // 但某些浏览器在 UA 隐藏图片加载完成前不触发，给个兜底。
-    window.setTimeout(function () {
-      nodes.forEach(function (node) {
-        var rect = node.getBoundingClientRect();
-        if (rect.top < window.innerHeight) node.classList.add('is-in');
-      });
-    }, 900);
-  }
-
-  /* ── 2. 顶栏吸顶状态 ─────────────────────────────────────── */
-  function setupStickyHeader() {
-    var header = document.querySelector('header.header');
-    if (!header) return;
-
-    var ticking = false;
-
-    function update() {
-      ticking = false;
-      document.body.classList.toggle('is-scrolled', window.scrollY > 8);
-    }
-
-    window.addEventListener('scroll', function () {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(update);
-    }, { passive: true });
-
-    update();
-  }
 
   /* ── 3. 代码块复制 ───────────────────────────────────────── */
   function setupCodeCopy() {
@@ -236,75 +147,6 @@
     update();
   }
 
-  /* 笔记页右栏：改成和主页一样的卡片（头像 + 统计 + 标签 + 归档），下面接大纲。
-     NexT 的侧栏是「文章目录 / 站点概览」两个页签二选一，笔记页几乎只想看大纲，
-     切来切去很累。这里把两个面板拆开同时排出来：卡片在上、大纲卡在下并吃掉剩余高度，
-     页面怎么滚大纲都在视野里（侧栏本身是 position: fixed）。 */
-  function setupNoteRail() {
-    if (!document.body.classList.contains("siyuan-mode")) return;
-    var side = document.querySelector(".sidebar-inner");
-    if (!side || side.querySelector(".note-rail")) return;
-    var panel = side.querySelector(".sidebar-panel-container");
-    var tocCard = side.querySelector(".post-toc-wrap");
-    if (!panel || !tocCard) return;
-
-    var avatar = side.querySelector(".site-author-image");
-    var nameEl = side.querySelector(".site-author-name");
-    var descEl = side.querySelector(".site-description");
-    var tags = side.querySelector(".sidebar-tags");
-    var archives = side.querySelector(".sidebar-archives");
-    var stats = window.__SITE_STATS__ || {};
-
-    // 两个页签不再需要
-    var nav = side.querySelector(".sidebar-nav");
-    if (nav && nav.parentNode) nav.parentNode.removeChild(nav);
-
-    // 目录卡先摘出来，免得清空容器时被一起删掉；
-    // 同时去掉 sidebar-panel 类——那套 grid-area 叠层 + 二选一显隐的规则全在它上面。
-    if (tocCard.parentNode) tocCard.parentNode.removeChild(tocCard);
-    tocCard.className = "post-toc-wrap";
-
-    panel.className = "note-rail";
-    panel.innerHTML = "";
-
-    var profile = document.createElement("section");
-    profile.className = "blog-home-profile";
-    profile.innerHTML =
-      '<img src="' + (avatar ? avatar.getAttribute("src") : "/images/avatar-180.jpg") +
-      '" width="72" height="72" alt="YangHanLin">' +
-      "<h2>" + (nameEl ? nameEl.textContent.replace(/\s+/g, " ").trim() : "YangHanLin") + "</h2>" +
-      "<p>" + (descEl ? descEl.textContent.replace(/\s+/g, " ").trim() : "") + "</p>" +
-      '<div class="blog-home-stats">' +
-      '<a href="/archives/"><strong>' +
-      (typeof stats.articles === "number" ? stats.articles : "—") +
-      "</strong><span>文章</span></a>" +
-      '<a href="/siyuan/"><strong>' +
-      (typeof stats.notes === "number" ? stats.notes : "—") +
-      "</strong><span>笔记</span></a>" +
-      "</div>";
-    panel.appendChild(profile);
-
-    if (tags && tags.innerHTML.trim()) {
-      panel.insertAdjacentHTML(
-        "beforeend",
-        '<section class="blog-home-side-card"><span class="blog-home-side-label">标签</span>' +
-        '<div class="sidebar-tags">' + tags.innerHTML + "</div></section>"
-      );
-    }
-    if (archives && archives.innerHTML.trim()) {
-      panel.insertAdjacentHTML(
-        "beforeend",
-        '<section class="blog-home-side-card"><span class="blog-home-side-label">归档</span>' +
-        '<div class="sidebar-archives">' + archives.innerHTML + "</div></section>"
-      );
-    }
-
-    panel.appendChild(tocCard);
-
-    // 正文一个标题都没有时目录是空壳，收起来，别占着半屏空白
-    if (!tocCard.querySelector(".post-toc li")) tocCard.classList.add("is-empty");
-  }
-
   function setupReadingTime() {
     var body = document.querySelector('body.blog-post-mode .post-body');
     if (!body) return;
@@ -368,7 +210,8 @@
 
     function jump(target) {
       var top = target.getBoundingClientRect().top + window.pageYOffset - OFFSET;
-      window.scrollTo({ top: top, behavior: 'smooth' });
+      window.scrollTo({ top: top, behavior: reduceMotion ? 'instant' : 'smooth' });
+      if (reduceMotion) return;
       /* 文章页图片是懒加载的：滚动过程中上方图片撑开会把目标往下推，
          平滑滚动按开始时的坐标停下来就会「停短」，这里补一次校正。 */
       window.setTimeout(function () {
@@ -406,14 +249,11 @@
   }
 
   ready(function () {
-    setupReveal();
-    setupStickyHeader();
     setupCodeCopy();
     setupReadingTime();
     setupTocCard();
     markScrollableTables();
     setupAnchorScroll();
-    setupNoteRail();
     registerServiceWorker();
   });
 })();
