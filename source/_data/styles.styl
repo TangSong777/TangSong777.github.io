@@ -3,29 +3,29 @@
   color-scheme: light;
 
   /* ── 中性 ───────────────────────────────────── */
-  --ink: #1c2b2a;
-  --ink-deep: #152220;
-  --muted: #5f7573;
-  --muted-2: #8d9b97;
-  --line: #d8e5e3;
-  --line-strong: #c3d0ca;
+  --ink: #20233c;
+  --ink-deep: #1a1c34;
+  --muted: #575d7a;
+  --muted-2: #626887;
+  --line: #dedff0;
+  --line-strong: #adb2d1;
   --paper: #ffffff;
-  --canvas: #f2f7f6;
-  --canvas-top: #f8fcfb; --canvas-bottom: #edf4f2;
+  --canvas: #f6f7fc;
+  --canvas-top: #f6f7fc; --canvas-bottom: #e6e9f9;
   /* ── 代码块（与 Article Studio 编辑器一致）── */
-  --code-bg: #f3f6f4; --code-fg: #444444;
-  --surface: #fafcfb;
-  --surface-hover: #f3f8f6;
-  --neutral-soft: #f0f2f1;
+  --code-bg: #edf0fc; --code-fg: #353c67;
+  --surface: #f9f9ff;
+  --surface-hover: #eff1fd;
+  --neutral-soft: #eeeef7;
 
   /* ── 主色 青 ────────────────────────────────── */
-  --green-raw: #6a8d8c;
-  --green: #4d7572;
-  --green-deep: #33544f;
-  --green-dark: #24433c;
-  --green-soft: #e6efee;
-  --green-line: #d5e6dd;
-  --green-wash: #eef4f3;
+  --green-raw: #525da6;
+  --green: #4a54a0;
+  --green-deep: #292e5e;
+  --green-dark: #202348;
+  --green-soft: #e9ebfe;
+  --green-line: #d0d5f5;
+  --green-wash: #edf0ff;
 
   /* ── 辅助 赭（暖） ──────────────────────────── */
   --amber: #a56213;
@@ -59,27 +59,21 @@
 
   /* 岁月史书 / 知识库沿用的别名 */
   /* 撞色：方案 B（青橙）—— 只用于装饰位，正文与背景不变 */
-  --pop-amber: #d98324;
-  --pop-amber-deep: #a9621a;
-  --pop-amber-soft: #fdf1e0;
-  --pop-amber-line: #edc989;
-  --pop-rose: #c25b7e;
-  --pop-rose-deep: #a8425f;
-  --pop-rose-soft: #fbeaf0;
-  --pop-rose-line: #efc3d3;
-  --pop-coral: #e2705a;
+  --pop-amber: #4a54a0;
+  --pop-amber-deep: #434e92;
+  --pop-amber-soft: #e9ebfe;
+  --pop-amber-line: #bfc6ee;
+  --pop-rose: #5965ca;
+  --pop-rose-deep: #414f9d;
+  --pop-rose-soft: #edefff;
+  --pop-rose-line: #c7ccf1;
+  --pop-coral: #6667b5;
   --knowledge-accent: var(--green);
 }
 
 body {
   letter-spacing: .01em;
-  background:
-    radial-gradient(ellipse 1350px 720px at 92% -6%, rgba(217, 131, 36, .20), transparent 58%),
-    radial-gradient(ellipse 1050px 640px at -4% 102%, rgba(194, 91, 126, .16), transparent 56%),
-    radial-gradient(ellipse 900px 520px at 50% 46%, rgba(106, 141, 140, .08), transparent 72%),
-    linear-gradient(180deg, var(--canvas-top) 0%, var(--canvas) 42%, var(--canvas-bottom) 100%);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
+  background: var(--canvas);
 }
 
 // Use the same comfortable reading width as Article Studio on large screens.
@@ -153,13 +147,7 @@ body {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// 统一视觉规范：与 editor.yanghanlin.cn、server.yanghanlin.cn 共用
-//   主色 #4d7572 / 深绿 #33544f / 浅绿 #e6efee
-//   画布 #f2f7f6 / 纸面 #ffffff / 墨色 #1c2b2a / 次要 var(--muted)
-//   字体 Inter, "Segoe UI", "Microsoft YaHei"
-//   标志元素：渐变绿圆角方块 + 单字（学 / 文 / 板）
-// ─────────────────────────────────────────────────────────────────────────
-
+// NexT theme aliases retain the same token names across site sections.
 :root {
   --body-bg-color: var(--canvas);
   --content-bg-color: var(--paper);
@@ -226,49 +214,15 @@ a:hover {
   color: #fff !important;
 }
 
-.site-brand-container .site-title::before {
-  color: #fff !important;
-  text-shadow: none;
-}
-
 .site-brand-container .site-subtitle {
   color: rgba(255, 255, 255, .78) !important;
   text-shadow: 0 1px 2px rgba(12, 34, 30, .22);
 }
 
-// 字标字体：造字工房悦黑（非商用）常规体，只子集了字标用到的 15 个字（2.3 KB）。
-// 只作用于字标（首页/文章页/归档页的「学」方块、笔记页顶栏方块、各子站品牌），
-// 正文一律不换字体。
-@font-face {
-  font-family: "YueHei Wordmark";
-  src: url("/fonts/yuehei-wordmark.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-// 品牌标记：与工作台「文」、面板「板」同款渐变方块
 .site-title {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-}
-
-.site-title::before {
-  content: "学";
-  display: inline-grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  color: var(--paper);
-  background: rgba(255, 255, 255, .16);
-  border: 1px solid rgba(255, 255, 255, .42);
-  font-family: "YueHei Wordmark", "Microsoft YaHei UI", sans-serif;
-  font-size: 17px;
-  font-weight: 400;
-  line-height: 1;
-  padding-top: 1px;
 }
 
 .post-block,
@@ -291,17 +245,6 @@ a:hover {
   background: rgba(217, 131, 36, .24);
 }
 /* 标志元素：与 blogs.yanghanlin.cn、server.yanghanlin.cn 共用的顶部品牌渐变条 */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg,
-    var(--green-deep) 0%, var(--green-deep) 22%,
-    var(--green-raw) 46%, var(--pop-amber) 74%, var(--pop-rose) 100%);
-  z-index: 999;
-}
-
 // 侧栏：标签云 + 归档（替换站点概览计数）
 .site-state-wrap {
   display: none;

@@ -106,7 +106,7 @@ mathjax:
   single_dollars: true
   cjk_width: 0.9
   normal_width: 0.6
-  append_css: true
+  append_css: false
   every_page: true
 
 # Deployment

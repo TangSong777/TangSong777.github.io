@@ -4,7 +4,7 @@
      - 带 ?v= 版本号的静态资源：缓存优先（URL 变了自然会取新的）
      - 不带宽高号的静态资源（主题自带的 utils/sidebar/next-boot）：先用缓存、后台刷新
      - 页面导航：网络优先，失败回落缓存（离线也能看）
-   版本号由 scripts/sw-version.js 在每次构建时替换，激活时清掉旧版本缓存。 */
+   只有缓存规则改变时才切换版本。页面重新发布后，未变更的指纹资源仍可复用。 */
 var VERSION = '__SITE_VERSION__';
 var CACHE = 'yhblog-' + VERSION;
 var ASSET_RE = /^\/(css|js|images|img|fonts)\//;
@@ -24,10 +24,9 @@ self.addEventListener('activate', function (event) {
 });
 
 function put(cache, request, response) {
-  if (response && response.ok && response.status === 200) {
-    cache.put(request, response.clone());
-  }
-  return response;
+  if (!response || !response.ok || response.status !== 200) return Promise.resolve();
+  const copy = response.clone();
+  return cache.then(function (opened) { return opened.put(request, copy); }).catch(function () {});
 }
 
 self.addEventListener('fetch', function (event) {
@@ -37,30 +36,29 @@ self.addEventListener('fetch', function (event) {
   if (url.origin !== self.location.origin) return;
 
   if (ASSET_RE.test(url.pathname)) {
-    event.respondWith(
-      caches.open(CACHE).then(function (cache) {
-        return cache.match(request).then(function (hit) {
-          if (hit) {
-            if (!url.search) {
-              // 没有版本号的资源：先给旧的，后台悄悄更新
-              fetch(request).then(function (res) { put(cache, request, res); }).catch(function () {});
-            }
-            return hit;
-          }
-          return fetch(request).then(function (res) { return put(cache, request, res); });
-        });
-      })
-    );
+    const versioned = url.searchParams.has('v');
+    if (url.search && !versioned) return;
+    const cache = caches.open(CACHE);
+    const cached = cache.then(function (opened) { return opened.match(request); }).catch(function () { return null; });
+    const network = cached.then(function (hit) {
+      return hit && versioned ? null : fetch(request);
+    });
+    event.waitUntil(network.then(function (response) {
+      return put(cache, request, response);
+    }).catch(function () {}));
+    event.respondWith(cached.then(function (hit) {
+      return hit || network;
+    }));
     return;
   }
 
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).then(function (res) {
-        return caches.open(CACHE).then(function (cache) { return put(cache, request, res); });
-      }).catch(function () {
-        return caches.match(request).then(function (hit) { return hit || caches.match('/'); });
-      })
-    );
+    const network = fetch(request);
+    event.waitUntil(network.then(function (response) {
+      return put(caches.open(CACHE), request, response);
+    }).catch(function () {}));
+    event.respondWith(network.catch(async function () {
+      return (await caches.match(request)) || (await caches.match('/')) || Response.error();
+    }));
   }
 });

@@ -37,139 +37,6 @@ html {
   scroll-margin-top: 92px;
 }
 
-/* ── 2. 滚动揭示 ────────────────────────────────────────────── */
-/* 只有 JS 把 .js-reveal 挂到 html 上、并且给元素打了 data-reveal 时才会隐藏，
-   JS 挂了或者被禁用，内容照常显示。 */
-.js-reveal [data-reveal] {
-  opacity: 0;
-  transform: translateY(22px);
-}
-
-.js-reveal [data-reveal].is-in {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity var(--polish-slow) var(--polish-ease) var(--reveal-delay, 0ms),
-    transform var(--polish-slow) var(--polish-ease) var(--reveal-delay, 0ms);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .js-reveal [data-reveal] { opacity: 1 !important; transform: none !important; }
-}
-
-/* ── 3. 吸顶玻璃导航 ────────────────────────────────────────── */
-@media (min-width: 992px) {
-  body.blog-home-mode .header,
-  body.blog-post-mode .header,
-  body.archive-mode .header,
-  body.siyuan-mode .header {
-    position: sticky;
-    top: 0;
-    z-index: 130;
-    transition:
-      background var(--polish-base) var(--polish-ease),
-      box-shadow var(--polish-base) var(--polish-ease),
-      backdrop-filter var(--polish-base) var(--polish-ease);
-  }
-
-  /* 文章页的 header 在 siyuan-knowledge.css 里被写死成 position: relative（为了压住 fixed 侧栏的 z-index），
-   这里用同等特异度 + 更靠后的加载顺序把它改回 sticky，否则只有首页/归档能吸顶。 */
-body.blog-post-mode header.header {
-  position: sticky;
-  top: 0;
-}
-
-body.is-scrolled .header {
-    background: rgba(250, 252, 251, .82);
-    -webkit-backdrop-filter: blur(18px) saturate(1.5);
-    backdrop-filter: blur(18px) saturate(1.5);
-    box-shadow: 0 12px 32px rgba(35, 66, 58, .10);
-  }
-}
-
-/* 导航项：悬停时从中心展开的下划线 */
-.site-nav .menu-item > a {
-  position: relative;
-}
-
-.site-nav .menu-item > a::after {
-  background: currentColor;
-  border-radius: 2px;
-  bottom: -2px;
-  content: '';
-  height: 2px;
-  left: 50%;
-  opacity: 0;
-  position: absolute;
-  transform: translateX(-50%) scaleX(.35);
-  transition: opacity var(--polish-fast) var(--polish-ease), transform var(--polish-base) var(--polish-ease);
-  width: calc(100% - 8px);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .site-nav .menu-item > a:hover::after,
-  .site-nav .menu-item.menu-item-active > a::after {
-    opacity: .55;
-    transform: translateX(-50%) scaleX(1);
-  }
-}
-
-/* ── 4. 首页 hero ──────────────────────────────────────────── */
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  /* 标题原来是 220% 宽的 白→浅青 →暖白 渐变，用 hero-flow 16s/36s 横向滚，
-     效果就是一行字反复在「绿 → 白」之间变，是页面上最显眼的一处流动
-     （用户反馈「这个绿色变成白色的最明显」）。现在改成静态的近白色微光：
-     只在右侧带一点点冷调，不再移动，也不再出现明显的绿色。 */
-  body.blog-home-mode .blog-home-hero h1 {
-    background-image: linear-gradient(100deg, #ffffff 0%, #ffffff 46%, #eaf5f0 78%, #ffffff 100%);
-    background-size: 100% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-}
-
-/* 曾经这里还有一层会呼吸的白色光斑（hero-drift 48s）。它的效果是在深绿底上
-   扫出一块「绿 → 白」的渐变，是全站最显眼的动效，已经整块移除：
-   hero 的底色由 .blog-home-hero 的静态渐变 + 角落暖色光斑承担，不再有任何移动的色块。 */
-
-/* 轨道环：让外圈两道虚线慢慢转 */
-body.blog-home-mode .blog-home-orbit::before {
-  border-style: dashed;
-  opacity: .7;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes orbit-spin { to { transform: rotate(360deg); } }
-  body.blog-home-mode .blog-home-orbit::before { animation: orbit-spin 40s linear infinite; }
-  body.blog-home-mode .blog-home-orbit::after { animation: orbit-spin 64s linear infinite reverse; }
-}
-
-/* 主按钮：悬停抬起 + 一道扫光 */
-body.blog-home-mode .blog-home-actions a {
-  overflow: hidden;
-  position: relative;
-  transition: transform var(--polish-base) var(--polish-ease), box-shadow var(--polish-base) var(--polish-ease), background var(--polish-fast) var(--polish-ease);
-}
-
-body.blog-home-mode .blog-home-actions a::before {
-  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .55) 50%, transparent 80%);
-  content: '';
-  inset: 0;
-  position: absolute;
-  transform: translateX(-120%);
-  transition: transform .7s var(--polish-ease);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  body.blog-home-mode .blog-home-actions a:hover {
-    box-shadow: 0 12px 26px rgba(6, 26, 20, .28);
-    transform: translateY(-2px);
-  }
-
-  body.blog-home-mode .blog-home-actions a:hover::before { transform: translateX(120%); }
-}
-
 /* ── 5. 卡片悬浮 ───────────────────────────────────────────── */
 body.blog-home-mode .blog-home-feed > .post-block {
   transition:
@@ -378,41 +245,6 @@ body.archive-mode .post-block {
   }
 }
 
-/* ── 9. 首页分区标题：加一条渐变短线，让「最近文章」有个起点 ── */
-.blog-home-section-title h2 {
-  position: relative;
-  padding-bottom: 8px;
-}
-
-.blog-home-section-title h2::after {
-  background: linear-gradient(90deg, var(--green) 0%, var(--pop-amber) 68%, var(--pop-rose) 100%);
-  border-radius: 2px;
-  bottom: 0;
-  content: "";
-  height: 3px;
-  left: 0;
-  position: absolute;
-  width: 34px;
-  transition: width var(--polish-base) var(--polish-ease);
-}
-
-.blog-home-feed:hover .blog-home-section-title h2::after {
-  width: 56px;
-}
-
-/* ── 10. 右侧栏的标签/归档：hover 时左移一点并变色 ── */
-.blog-home-rail .sidebar-tags a,
-.blog-home-rail .sidebar-archives a {
-  display: inline-block;
-  transition: color var(--polish-fast) ease, transform var(--polish-fast) var(--polish-ease);
-}
-
-.blog-home-rail .sidebar-tags a:hover,
-.blog-home-rail .sidebar-archives a:hover {
-  color: var(--green-deep);
-  transform: translateX(2px);
-}
-
 /* ── 11. 页脚：顶部一条淡渐变线，和正文分开 ── */
 .footer::before {
   background: linear-gradient(90deg, transparent, var(--green-line) 22%, var(--pop-amber-line) 62%, transparent);
@@ -478,63 +310,6 @@ body.siyuan-mode .post-body tbody td:first-child {
   color: var(--green-deep);
   font-weight: 600;
 }
-
-/* ── 13. 吸顶后的顶栏收紧 ─────────────────────────────────────
-   首页/文章页的 header 是「品牌带 96px + 导航 68px」两段共 164px，
-   吸顶后一直占掉六分之一屏高。滚动后把整条顶栏上移 96px，只留导航条。
-   注意：这里必须用 transform 位移，不能用 max-height / height 折叠品牌带——
-   折叠会让文档高度突变 96px，滚到顶部附近时 scrollY 与折叠状态互相触发
-   （塌陷→内容上移→scrollY 变化→展开→内容下移），顶栏就会来回抽搐。 */
-@media (min-width: 992px) {
-  /* 注意：这里不能带 body.siyuan-mode —— 笔记页的 header 被
-     siyuan-knowledge.css 的 `body.siyuan-mode header.header` 写死成 relative（比本规则特异度高），
-     它不是吸顶元素，上移 96px 只会让导航条凭空跳一下，没有任何收益。 */
-  body.blog-home-mode .header,
-  body.blog-post-mode .header,
-  body.archive-mode .header {
-    transition:
-      transform var(--polish-base) var(--polish-ease),
-      box-shadow var(--polish-base) var(--polish-ease);
-  }
-
-  body.blog-home-mode.is-scrolled .header,
-  body.blog-post-mode.is-scrolled .header,
-  body.archive-mode.is-scrolled .header {
-    transform: translateY(-96px);
-    box-shadow: 0 10px 26px rgba(35, 66, 58, .10);
-  }
-
-  /* 顶栏 = 品牌带 96 + 导航 68。导航在 HTML 里排在品牌带之后，
-     首帧偶尔只画出了品牌带，等导航解析完再把整页往下顶 68px
-     （归档页实测 CLS 0.19）。这里先把两段高度预留出来，晚到的内容不再引起位移。 */
-  body.blog-home-mode .header,
-  body.blog-post-mode .header,
-  body.archive-mode .header { min-height: 164px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body .header { transition: none !important; }
-}
-
-/* ── 14. 首页卡片内部间距收紧 ─────────────────────────────────
-   主题给 .post-header 留了 margin-bottom:60px（列表页两篇之间的呼吸感），
-   搬进卡片后就是一句话标题和正文之间空出半张卡。卡片里改成紧凑的一行。 */
-body.blog-home-mode .blog-home-feed .post-header {
-  margin-bottom: 16px;
-}
-
-body.blog-home-mode .blog-home-feed .post-meta {
-  margin-top: 8px;
-}
-
-/* 卡片正文限高后，跟「阅读全文」之间也不用再顶 22px */
-body.blog-home-mode .blog-home-feed .blog-home-readmore {
-  margin-top: 16px;
-}
-
-/* ==========================================================================
-   Round 15：笔记页正文渲染修复 + 右侧「目录」卡片（参考 yhblogs.cn 的 #card-toc）
-   ========================================================================== */
 
 /* --- 15.1 侧栏面板宽度 ---
    主题的 .sidebar-panel-container 是 display:grid，每个 .sidebar-panel 占 grid-area 1/1。
@@ -687,23 +462,6 @@ body.blog-post-mode .post-body mjx-container::-webkit-scrollbar {
   height: 0;
 }
 
-/* --- 15.5 首页头像悬浮旋转（参考 yhblogs.cn 的 .avatar-img img:hover） --- */
-.blog-home-profile img {
-  border-radius: 50%;
-  transition: filter .3s ease, transform .55s ease;
-}
-
-.blog-home-profile img:hover,
-.blog-home-profile img:focus-visible {
-  filter: brightness(1.06);
-  transform: rotate(360deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .blog-home-profile img { transition: none; }
-  .blog-home-profile img:hover { transform: none; }
-}
-
 /* ==== 16.1 目录条目：hover 底纹 + 当前项左侧标记（对齐参考站观感） ==== */
 body.siyuan-mode .post-toc .nav-item,
 body.blog-post-mode .post-toc .nav-item {
@@ -812,115 +570,11 @@ body.blog-post-mode .post-toc .active > .nav-link { font-weight: 600; }
   body.blog-home-mode .blog-home-rail::-webkit-scrollbar-track { background: transparent; }
 }
 
-/* ── 18. 笔记页右栏：主页式卡片 + 常驻大纲 ─────────────────────
-   原来是「文章目录 / 站点概览」两个页签，笔记页几乎只想看大纲。
-   现在拆成：头像卡 → 标签卡 → 归档卡 → 大纲卡，大纲卡吃满剩余高度并自己滚动，
-   侧栏本身 fixed，所以页面滚到哪儿大纲都在。卡片外观直接复用主页的
-   .blog-home-profile / .blog-home-side-card（那两条规则没有 body 作用域）。 */
-body.siyuan-mode .note-rail {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 14px;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 2px 2px 10px;
-  scrollbar-color: var(--line-strong) transparent;
-  scrollbar-width: thin;
-}
-body.siyuan-mode .note-rail::-webkit-scrollbar { width: 6px; }
-body.siyuan-mode .note-rail::-webkit-scrollbar-thumb {
-  background: var(--line-strong);
-  border-radius: 6px;
-}
-
-body.siyuan-mode .note-rail .blog-home-profile,
-body.siyuan-mode .note-rail .blog-home-side-card {
-  border-radius: 14px;
-  box-shadow: 0 8px 22px rgba(45, 67, 59, .05);
-  flex: 0 0 auto;
-  padding: 16px 18px;
-}
-body.siyuan-mode .note-rail .blog-home-profile img { height: 72px; width: 72px; }
-body.siyuan-mode .note-rail .blog-home-profile h2 { font-size: 17px; margin: 10px 0 4px; }
-body.siyuan-mode .note-rail .blog-home-stats { margin-top: 14px; padding-top: 12px; }
-body.siyuan-mode .note-rail .blog-home-stats strong { font-size: 16px; }
-body.siyuan-mode .note-rail .sidebar-tags,
-body.siyuan-mode .note-rail .sidebar-archives { margin-top: 10px; }
-
-/* 大纲卡：占满剩余高度，条目列表自己滚 */
-body.siyuan-mode .note-rail > .post-toc-wrap {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  margin: 0;
-  min-height: 190px;
-  overflow: hidden;
-  padding: 0;
-}
-body.siyuan-mode .note-rail > .post-toc-wrap .post-toc {
-  flex: 1 1 auto;
-  max-height: none;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-body.siyuan-mode .note-rail > .post-toc-wrap.is-empty { display: none; }
-
-/* --- 18.1 右栏卡片压缩 + 版心加宽 ---
-   右栏是 fixed 的 100vh 容器，头像卡(270) + 标签(134) + 归档(196) 就把 600px 占满，
-   47 条的大纲只剩 192px。这里把三张卡压薄，留出大纲的位置；
-   同时把左侧文档树 300 → 272、右栏 320 → 304，正文可用宽度从 794 提到 838。 */
 @media (min-width: 992px) {
   body.siyuan-mode .siyuan-tree-panel { width: 272px; }
   body.siyuan-mode .main { padding-left: 288px; padding-right: 304px; }
   body.siyuan-mode .sidebar { width: 304px; }
 }
-
-body.siyuan-mode .note-rail .blog-home-profile {
-  padding: 14px 16px 15px;
-}
-body.siyuan-mode .note-rail .blog-home-profile img {
-  border-width: 3px;
-  height: 64px;
-  width: 64px;
-}
-body.siyuan-mode .note-rail .blog-home-profile h2 {
-  font-size: 16px;
-  margin: 9px 0 3px;
-}
-body.siyuan-mode .note-rail .blog-home-profile p {
-  font-size: 11.5px;
-}
-body.siyuan-mode .note-rail .blog-home-stats {
-  margin-top: 11px;
-  padding-top: 9px;
-}
-body.siyuan-mode .note-rail .blog-home-stats strong { font-size: 15px; }
-body.siyuan-mode .note-rail .blog-home-stats span { font-size: 10.5px; }
-
-body.siyuan-mode .note-rail .blog-home-side-card {
-  padding: 12px 16px 13px;
-  text-align: left;
-}
-body.siyuan-mode .note-rail .blog-home-side-label {
-  display: block;
-  margin-bottom: 8px;
-  text-align: left;
-}
-body.siyuan-mode .note-rail .sidebar-tags { justify-content: flex-start; }
-body.siyuan-mode .note-rail .sidebar-archives { gap: 3px; margin-top: 0; }
-body.siyuan-mode .note-rail .sidebar-archive {
-  border-bottom: 0;
-  display: flex;
-  font-size: 12.5px;
-  justify-content: space-between;
-  line-height: 1.7;
-  padding: 1px 0;
-}
-body.siyuan-mode .note-rail .sidebar-archive:hover { border-bottom: 0; }
-
 
 /* ── 19. 侧栏占位不等 JS ────────────────────────────────────────────────
    文章页/归档页的右侧固定侧栏宽 320，NexT 用 body.sidebar-active 给 .main
@@ -1142,4 +796,354 @@ body.siyuan-mode .note-rail .sidebar-archive:hover { border-bottom: 0; }
 body .post-body .headerlink,
 body .post-title .headerlink {
   display: none !important;
+}
+/* 阅读站点 */
+:root {
+  --reading-accent: #4648ab;
+  --reading-violet: #eaeaff;
+  --reading-deep: #24234d;
+  --reading-border: #dedff0;
+  --reading-radius: 18px;
+}
+
+html body:is(.blog-home-mode, .blog-post-mode, .archive-mode, .siyuan-mode) {
+  background: var(--canvas);
+}
+
+.headband { display: none; }
+
+:is(a, button, input, select, textarea, [tabindex="0"]):focus-visible {
+  outline: 3px solid var(--hanlin-accent-ink);
+  outline-offset: 3px;
+}
+
+body:not(.siyuan-mode) #main-content > .column {
+  position: sticky !important;
+  top: 0;
+  z-index: 130;
+}
+
+body:not(.siyuan-mode) #main-content header.header {
+  align-items: center;
+  background: var(--hanlin-shell) !important;
+  border-bottom: 1px solid var(--hanlin-shell-line);
+  box-shadow: inset 0 2px var(--hanlin-outline);
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  min-height: 66px;
+  padding: 0 max(16px, calc((100vw - 1180px) / 2));
+  width: 100% !important;
+}
+
+#main-content header.header::before, #main-content header.header::after { display: none; }
+body:not(.siyuan-mode) #main-content .site-brand-container {
+  background: none !important;
+  display: block;
+  flex: none;
+  min-height: 0;
+  mask-image: none;
+  padding: 0 !important;
+  width: auto;
+}
+#main-content .site-brand-container .site-meta { padding: 0; }
+#main-content .site-brand-container .brand { padding: 0; }
+#main-content .site-brand-container .site-title {
+  color: var(--reading-deep) !important;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  margin: 0;
+  text-shadow: none;
+}
+#main-content .site-subtitle, #main-content .logo-line,
+#main-content .site-nav-toggle, #main-content .site-nav-right { display: none !important; }
+body:not(.siyuan-mode) #main-content nav.site-nav {
+  background: none !important;
+  border: 0;
+  box-shadow: none;
+  display: block !important;
+  height: auto !important;
+  min-height: 0;
+  overflow: visible;
+  padding: 0 !important;
+  visibility: visible;
+  width: auto !important;
+}
+#main-content .main-menu {
+  border: 0;
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+#main-content .menu .menu-item { display: block; margin: 0; }
+#main-content .menu .menu-item > a {
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--hanlin-control-radius);
+  color: var(--muted);
+  display: flex;
+  font-size: 14px;
+  gap: 6px;
+  line-height: 1.25;
+  min-height: 42px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+#main-content .menu .menu-item > a::after { display: none; }
+#main-content .menu .menu-item > a:hover {
+  background: var(--hanlin-hover);
+  color: var(--hanlin-accent-ink);
+}
+#main-content .menu .menu-item.menu-item-active > a,
+#main-content .menu .menu-item > a[aria-current] {
+  background: var(--hanlin-selected);
+  border-color: var(--hanlin-selected-line);
+  box-shadow: inset 0 -2px var(--hanlin-outline);
+  color: var(--hanlin-accent-ink);
+}
+
+body.blog-home-mode #main-content > .column { position: sticky !important; }
+body.blog-home-mode .main-inner.index {
+  margin-inline: auto !important;
+  max-width: 1180px !important;
+  padding: 36px 0 0 !important;
+  width: calc(100% - 48px) !important;
+}
+.blog-home-hero {
+  background: var(--reading-violet);
+  border-radius: var(--reading-radius);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 34%);
+  overflow: hidden;
+}
+.blog-home-hero-inner {
+  padding: clamp(32px, 4.2vw, 64px);
+}
+.blog-home-hero h1 {
+  color: var(--reading-deep);
+  font-size: clamp(42px, 5.15vw, 76px);
+  font-weight: 760;
+  letter-spacing: -.045em;
+  line-height: 1.12;
+  margin: 0;
+}
+.blog-home-hero p {
+  color: #4e5277;
+  font-size: clamp(15px, 1.4vw, 19px);
+  line-height: 1.7;
+  margin: 18px 0 20px;
+}
+.home-jump {
+  border: 0;
+  color: #363b8f;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 10px;
+}
+.home-jump:hover { text-decoration: underline; }
+.home-collections {
+  color: white;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+}
+.home-collection {
+  align-content: center;
+  background: #4b4bb0;
+  border: 0;
+  color: #fff;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  min-width: 0;
+  padding: 25px clamp(20px, 3vw, 42px);
+}
+.home-collection + .home-collection { background: #25244d; }
+.home-collection:hover { background: #3a3c98; color: #fff; }
+.home-collection + .home-collection:hover { background: #343269; }
+.home-collection:focus-visible { outline: 2px solid white; outline-offset: -6px; }
+.home-collection span { color: #e2e3ff; font-size: 13px; grid-column: 1; }
+.home-collection strong { font-size: clamp(20px, 2.35vw, 34px); grid-column: 1; line-height: 1.35; }
+.home-collection b {
+  align-self: center;
+  border: 1px solid #ffffff75;
+  border-radius: 50%;
+  display: grid;
+  font-size: 20px;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  height: 45px;
+  place-items: center;
+  width: 45px;
+}
+.blog-home-layout {
+  align-items: start;
+  display: grid;
+  gap: 30px;
+  grid-template-columns: minmax(0, 1fr) minmax(255px, 30%);
+  margin-top: 38px;
+}
+.blog-home-feed, .blog-home-rail { min-width: 0; }
+.blog-home-section-title {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.blog-home-section-title h2 { color: var(--reading-deep); font-size: 28px; margin: 0; scroll-margin-top: 90px; }
+.blog-home-section-title a { color: var(--reading-accent); font-size: 13px; font-weight: 650; }
+body.blog-home-mode .blog-home-feed > .post-block {
+  background: #fff;
+  border: 1px solid var(--reading-border);
+  border-radius: 12px;
+  box-shadow: none;
+  margin: 0 0 14px !important;
+  padding: 24px clamp(18px, 3vw, 34px) !important;
+}
+body.blog-home-mode .blog-home-feed > .post-block::before,
+body.blog-home-mode .blog-home-feed .post-title::before,
+body.blog-home-mode .blog-home-feed .post-header::after { display: none; }
+body.blog-home-mode .blog-home-feed .post-header { margin-bottom: 10px; padding: 0; text-align: left; }
+body.blog-home-mode .blog-home-feed .post-title { color: var(--reading-deep); font-size: clamp(20px, 2.4vw, 28px); padding: 0; }
+.blog-home-feed .post-meta { justify-content: flex-start; }
+.blog-home-feed .post-body { max-height: 9.3em; overflow: hidden; position: relative; }
+.blog-home-feed .post-body p { font-size: 15px; line-height: 1.75; margin-bottom: 9px; }
+.blog-home-readmore { color: var(--reading-accent); display: inline-block; font-size: 13px; font-weight: 650; margin-top: 6px; }
+.blog-home-rail { display: grid; gap: 12px; }
+.blog-home-profile, .blog-home-side-card, .blog-home-rail .sidebar-widgets {
+  background: #fff;
+  border: 1px solid var(--reading-border);
+  border-radius: 12px;
+  box-shadow: none;
+  margin: 0;
+  padding: 18px;
+}
+.blog-home-profile { align-items: center; display: grid; gap: 14px; grid-template-columns: 60px minmax(0, 1fr); }
+.blog-home-profile img { border-radius: 12px; height: 60px; margin: 0; width: 60px; }
+.blog-home-profile h2 { color: var(--reading-deep); font-size: 17px; margin: 0; }
+.blog-home-profile p, .blog-home-side-card p { color: var(--muted); font-size: 13px; line-height: 1.7; margin: 4px 0 0; }
+.blog-home-side-card { background: #eeeffc; }
+.blog-home-side-card h2, .blog-home-rail .sidebar-widget h2 {
+  color: var(--reading-deep);
+  display: flex;
+  font-size: 14px;
+  justify-content: space-between;
+  margin: 0 0 8px;
+}
+.blog-home-rail .sidebar-widget + .sidebar-widget { border-top: 1px solid var(--reading-border); padding-top: 13px; }
+.blog-home-rail .sidebar-widget-more { color: var(--reading-accent); font-size: 12px; }
+.blog-home-rail .sidebar-tags a { background: var(--reading-violet); border: 0; border-radius: 6px; color: #373b7c; }
+
+body.blog-post-mode .main-inner.post .post-block,
+body.archive-mode .main-inner > .post-block,
+body.archive-mode .main-inner.archive {
+  background: #fff;
+  border: 1px solid var(--reading-border);
+  border-radius: var(--reading-radius);
+  box-shadow: none;
+}
+body.blog-post-mode .main-inner.post .post-block::before,
+body.blog-post-mode .post-header::after, body.archive-mode .post-header::after { display: none; }
+body.blog-post-mode .post-header {
+  border-bottom: 1px solid var(--reading-border);
+  margin-bottom: 22px !important;
+  padding-bottom: 16px;
+}
+body.blog-post-mode .main-inner.post .post-title {
+  color: var(--reading-deep);
+  font-size: clamp(27px, 3.5vw, 44px);
+  font-weight: 725;
+  line-height: 1.18;
+  margin: 0 0 9px;
+}
+body.blog-post-mode .post-body { margin-top: 0; }
+body.blog-post-mode .note-rail > *,
+body.archive-mode .sidebar-inner { box-shadow: none; }
+body.archive-mode main .archive-title,
+body.archive-mode main .collection-title h1 {
+  color: var(--reading-deep);
+  font-size: clamp(25px, 4vw, 42px);
+  line-height: 1.2;
+  margin: 0 0 16px;
+}
+
+@media (min-width: 992px) {
+  body.sidebar-active:is(.blog-post-mode, .archive-mode) #main-content header.header {
+    max-width: none;
+    width: calc(100% + 320px) !important;
+  }
+  body:is(.blog-post-mode, .archive-mode) #main-content aside.sidebar {
+    background: transparent;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: none;
+    max-height: calc(100dvh - 114px);
+    overflow: hidden;
+    right: 18px !important;
+    top: 92px;
+    width: 300px !important;
+  }
+  body:is(.blog-post-mode, .archive-mode) #main-content .main-inner { padding-top: 25px; }
+  body.blog-post-mode #main-content .sidebar-panel-container {
+    max-height: calc(100dvh - 196px);
+    padding: 10px 4px;
+  }
+  body.blog-post-mode #main-content .post-toc {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+.image-preview-open { overflow: hidden; }
+dialog.img-zoom-overlay {
+  border: 0;
+  box-sizing: border-box;
+  height: 100dvh;
+  margin: 0;
+  max-height: none;
+  max-width: none;
+  width: 100vw;
+}
+dialog.img-zoom-overlay::backdrop { background: #111327; }
+.img-zoom-close {
+  background: #f4f5ff;
+  border: 0;
+  border-radius: 8px;
+  color: #24234d;
+  cursor: pointer;
+  font: inherit;
+  inset: 16px 16px auto auto;
+  min-height: 40px;
+  padding: 6px 14px;
+  position: absolute;
+}
+.post-body img[role="button"]:focus-visible { outline: 3px solid var(--hanlin-accent-ink); outline-offset: 3px; }
+body .post-body [data-reading-level="1"] { font-size: 2em; }
+body .post-body [data-reading-level="2"] { font-size: 1.6em; }
+body .post-body [data-reading-level="3"] { font-size: 1.3em; }
+body .post-body [data-reading-level="4"] { font-size: 1.15em; }
+body .post-body [data-reading-level="5"] { font-size: 1.05em; }
+body .post-body [data-reading-level="6"] { font-size: 1em; }
+
+@media (max-width: 740px) {
+  body:not(.siyuan-mode) #main-content header.header { gap: 5px; min-height: 58px; }
+  #main-content .site-brand-container .site-title { font-size: 14px; gap: 6px; }
+  #main-content .menu .menu-item > a { font-size: 13px; min-height: 42px; padding-inline: 8px; }
+  #main-content .menu .menu-item svg { display: none; }
+  body.blog-home-mode .main-inner.index { padding-top: 16px !important; width: calc(100% - 32px) !important; }
+  .blog-home-hero { grid-template-columns: 1fr; }
+  .blog-home-hero-inner { padding: 26px 22px 23px; }
+  .blog-home-hero h1 { font-size: clamp(37px, 10vw, 58px); }
+  .blog-home-hero p { margin-block: 12px; }
+  .home-collections { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+  .home-collection { padding: 13px 12px; }
+  .home-collection b { font-size: 15px; height: 27px; width: 27px; }
+  .home-collection span { font-size: 11px; }
+  .blog-home-layout { gap: 18px; grid-template-columns: 1fr; margin-top: 25px; }
+  .blog-home-section-title h2 { font-size: 23px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; }
 }

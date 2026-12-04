@@ -11,8 +11,12 @@
 
 const fs = require('fs');
 const path = require('path');
+const { createHash } = require('crypto');
 
 const TARGETS = ['css/siyuan-knowledge.css', 'css/main.css', 'css/polish.css', 'css/notes-v2.css'];
+const READING_STYLES = ['css/hanlin-series.css', 'css/siyuan-knowledge.css', 'css/polish.css'];
+const READING_BUNDLE = 'css/reading.css';
+let readingBundle;
 
 function minifyCss(input) {
   let out = '';
@@ -57,6 +61,25 @@ function minifyCss(input) {
   }
   return out.trim() + '\n';
 }
+
+// Keep the cascade order and keep the bundle next to its sources so relative URLs resolve as before.
+hexo.extend.filter.register('before_generate', function () {
+  const styles = READING_STYLES.map(file => fs.readFileSync(path.join(hexo.source_dir, file), 'utf8'));
+  const css = minifyCss(styles.join('\n'));
+  const version = createHash('sha256').update(css).digest('hex').slice(0, 12);
+  readingBundle = { css, version };
+});
+
+hexo.extend.generator.register('reading-styles', function () {
+  return { path: READING_BUNDLE, data: readingBundle.css };
+});
+
+// The notes stylesheet is appended by the page-specific filter after this shared bundle.
+hexo.extend.filter.register('after_render:html', function (html, locals) {
+  if (!readingBundle || !locals?.path || !html.includes('class="main-inner')) return html;
+  const href = (hexo.config.root || '/') + READING_BUNDLE + '?v=' + readingBundle.version;
+  return html.replace('</head>', `<link rel="stylesheet" href="${href}"></head>`);
+}, 9);
 
 function runAll(tag) {
   const log = [];

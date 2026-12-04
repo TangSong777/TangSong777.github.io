@@ -137,15 +137,16 @@
   /* ── 4. 面板骨架 ──────────────────────────────────────────────────────── */
   var panel = document.createElement('aside');
   panel.className = 'siyuan-tree-panel';
+  panel.id = 'siyuan-document-tree';
   panel.setAttribute('aria-label', '学习笔记全文档目录');
   panel.innerHTML =
     '<div class="siyuan-tree-header">' +
-      '<a class="siyuan-tree-home" href="' + rootNode.url + '"></a>' +
+      '<a class="siyuan-tree-home" href="' + rootNode.url + '"><span class="hanlin-mark" aria-hidden="true">学</span><span></span></a>' +
       '<p class="siyuan-tree-subtitle">全文档目录 · 双向引用</p>' +
       '<input class="siyuan-tree-search" type="search" placeholder="搜索文档…" aria-label="搜索文档">' +
     '</div>' +
     '<div class="siyuan-tree-scroll"><ul class="nt-tree"></ul><p class="siyuan-tree-empty" hidden>没有找到匹配文档</p></div>';
-  panel.querySelector('.siyuan-tree-home').textContent = rootNode.title;
+  panel.querySelector('.siyuan-tree-home span:last-child').textContent = rootNode.title;
 
   var scroller = panel.querySelector('.siyuan-tree-scroll');
   var tree = panel.querySelector('.nt-tree');
@@ -204,6 +205,7 @@
   toggle.textContent = '☰';
   toggle.setAttribute('aria-label', '打开学习笔记目录');
   toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', panel.id);
 
   var overlay = document.createElement('button');
   overlay.className = 'siyuan-tree-overlay';
@@ -236,8 +238,11 @@
     panel.classList.toggle('is-open', open);
     overlay.classList.toggle('is-open', open);
     document.body.classList.toggle('siyuan-tree-open', open);
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? '关闭学习笔记目录' : '打开学习笔记目录');
+    [toggle, document.querySelector('.nv2-toggle')].forEach(function (button) {
+      if (!button) return;
+      button.setAttribute('aria-expanded', String(open));
+      button.setAttribute('aria-label', open ? '关闭学习笔记目录' : '打开学习笔记目录');
+    });
     syncInert();
     if (open) {
       lastFocus = document.activeElement;
@@ -263,17 +268,28 @@
   (mq.addEventListener ? mq.addEventListener('change', syncInert) : mq.addListener(syncInert));
 
   /* ── 8. 悬停预取：整页跳转也能很快 ───────────────────────────────────── */
-  var prefetched = {};
+  var prefetched = new Set();
+  var prefetchTimer;
+  var hovered;
   panel.addEventListener('pointerover', function (event) {
     var link = event.target.closest('a.nt-link');
-    if (!link || !link.href) return;
-    if (prefetched[link.href]) return;
-    prefetched[link.href] = true;
-    var hint = document.createElement('link');
-    hint.rel = 'prefetch';
-    hint.href = link.href;
-    hint.as = 'document';
-    document.head.appendChild(hint);
+    var connection = navigator.connection;
+    if (hovered === link || event.pointerType === 'touch' || connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType)) return;
+    clearTimeout(prefetchTimer);
+    hovered = link;
+    if (!link?.href || prefetched.has(link.href)) return;
+    prefetchTimer = setTimeout(function () {
+      prefetched.add(link.href);
+      var hint = document.createElement('link');
+      hint.rel = 'prefetch';
+      hint.href = link.href;
+      hint.as = 'document';
+      document.head.appendChild(hint);
+    }, 180);
+  }, { passive: true });
+  panel.addEventListener('pointerleave', function () {
+    clearTimeout(prefetchTimer);
+    hovered = null;
   }, { passive: true });
 
   /* ── 9. 搜索 ──────────────────────────────────────────────────────────── */

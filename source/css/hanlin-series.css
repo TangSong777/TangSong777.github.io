@@ -1,0 +1,59 @@
+/* Canonical HanLin web styles. Keep the two service copies byte-for-byte identical. */
+:root {
+  --hanlin-shell: #fffcf9;
+  --hanlin-shell-line: #e2dfdd;
+  --hanlin-outline: #cf6266;
+  --hanlin-accent: #e48887;
+  --hanlin-accent-hover: #d58180;
+  --hanlin-accent-pressed: #cc7d7c;
+  --hanlin-selected: #fceeeb;
+  --hanlin-selected-line: #edc7c5;
+  --hanlin-hover: #f9e0de;
+  --hanlin-accent-ink: #93444d;
+  --hanlin-action-ink: #292424;
+  --hanlin-control-radius: 7px;
+  --hanlin-field-radius: 5px;
+}
+
+.hanlin-dark {
+  --hanlin-shell: #20283a;
+  --hanlin-shell-line: #4f3e4d;
+  --hanlin-selected: #392b36;
+  --hanlin-selected-line: #79515d;
+  --hanlin-hover: #473541;
+  --hanlin-accent-ink: #f09a99;
+}
+
+@font-face {
+  font-family: "YueHei Wordmark";
+  src: url("../fonts/yuehei-wordmark.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.hanlin-mark {
+  align-items: center;
+  background: #f8f8f6;
+  border: 1.5px solid var(--hanlin-outline);
+  border-radius: 8px;
+  box-sizing: border-box;
+  color: var(--hanlin-action-ink);
+  display: inline-flex;
+  flex: none;
+  font: 400 var(--hanlin-glyph-size, 21px)/1 "YueHei Wordmark", "Microsoft YaHei UI", sans-serif;
+  height: var(--hanlin-mark-size, 34px);
+  justify-content: center;
+  letter-spacing: 0;
+  width: var(--hanlin-mark-size, 34px);
+}
+
+@media (max-width: 740px) {
+  .hanlin-mark { --hanlin-mark-size: 30px; --hanlin-glyph-size: 18px; }
+}
+
+.hanlin-mark-large {
+  --hanlin-mark-size: 46px;
+  --hanlin-glyph-size: 27px;
+  border-radius: 10px;
+}

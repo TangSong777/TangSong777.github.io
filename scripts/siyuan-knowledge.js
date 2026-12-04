@@ -8,7 +8,7 @@ const siteRoot = hexo.config.root || '/';
 /**
  * CSS 缓存指纹。
  *
- * 背景：`main.css` 与 `siyuan-knowledge.css` 一直是不带版本号的静态链接，
+ * 背景：站点样式曾使用不带版本号的静态链接，
  * 而 blogs 走 Fastly（cache-control: max-age=600）—— 改完样式发布后，
  * 用户（包括我自己）最多要看 10 分钟的旧样式，好几次误判成「改动没生效」。
  *
@@ -26,18 +26,14 @@ function hashOf(relPath) {
   }
 }
 
-const siyuanCssVersion = hashOf('source/css/siyuan-knowledge.css');
 const mainCssVersion = hashOf('source/_data/styles.styl');
 
-const style = `<link rel="stylesheet" href="${siteRoot}css/siyuan-knowledge.css?v=${siyuanCssVersion}">`;
 // 这两个脚本也用内容指纹：以前写死 `?v=20261037`，每次改完都得手工 bump，
 // 忘了就是「改了没生效」；siyuan-data.js 还会在每次笔记同步时整体重写。
 const shellVersion = hashOf('source/js/site-shell.js');
 const knowledgeVersion = hashOf('source/js/siyuan-knowledge.js');
 const dataVersion = hashOf('source/js/siyuan-data.js');
-const polishCssVersion = hashOf('source/css/polish.css');
 const polishJsVersion = hashOf('source/js/polish.js');
-const polishStyle = `<link rel="stylesheet" href="${siteRoot}css/polish.css?v=${polishCssVersion}">`;
 const polishScript = `<script src="${siteRoot}js/polish.js?v=${polishJsVersion}" defer></script>`;
 const notesCssVersion = hashOf('source/css/notes-v2.css');
 const notesJsVersion = hashOf('source/js/notes-v2.js');
@@ -48,57 +44,25 @@ const treeScript = `<script src="${siteRoot}js/notes-tree.js?v=${treeJsVersion}"
 const shell = `<script src="${siteRoot}js/site-shell.js?v=${shellVersion}" defer></script>`;
 const knowledge = `<script src="${siteRoot}js/siyuan-data.js?v=${dataVersion}" defer></script><script src="${siteRoot}js/siyuan-knowledge.js?v=${knowledgeVersion}" defer></script>`;
 
-// 导航流畅化：浏览器预渲染（悬停即准备）+ 跨文档平滑过渡，纯原生零 JS 开销
-// 这一项不改变任何视觉样式，只影响页面切换手感
-const navEnhance = [
-  '<script type="speculationrules">',
-  '{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}',
-  '</scr' + 'ipt>',
-  '<style>',
-  '@view-transition{navigation:auto}',
-  '::view-transition-old(root){animation:vt-out .18s ease both}',
-  '::view-transition-new(root){animation:vt-in .18s ease both}',
-  '@keyframes vt-out{to{opacity:0}}',
-  '@keyframes vt-in{from{opacity:0}}',
-  '@media (prefers-reduced-motion:reduce){',
-  '::view-transition-old(root),::view-transition-new(root){animation:none}',
-  '}',
-  '</style>'
-].join('');
-
 ['home', 'post', 'page', 'archive', 'tag', 'category'].forEach(type => {
-  hexo.extend.injector.register('head_end', navEnhance, type);
-  hexo.extend.injector.register('head_end', style, type);
-  hexo.extend.injector.register('head_end', polishStyle, type);
   hexo.extend.injector.register('body_end', shell, type);
   hexo.extend.injector.register('body_end', polishScript, type);
 });
 
-// 首页与笔记页都要 siyuan-knowledge.js：它不只做笔记页的 TOC 高亮/引用聚焦，
-// setupBlogHome()（hero、双栏、右侧 rail、blog-home-mode）也在里面。
-// Round 76 为省 10KB 把它从首页拆掉，结果 11-02 首页退回 NexT 原始卡片流 + 深色侧栏。
-// 回归教训：按页裁剪脚本前，先确认被裁掉的脚本里没有其它页面的初始化逻辑。
-hexo.extend.injector.register('body_end', knowledge, 'home');
-hexo.extend.injector.register('body_end', knowledge, 'page');
+hexo.extend.filter.register('after_render:html', (html, locals) => {
+  const path = locals?.path || '';
+  if (!path.startsWith('siyuan/')) return html;
+  return html.replace('</head>', notesStyle + '</head>')
+    .replace('</body>', knowledge + notesScript + treeScript + '</body>');
+});
 
-// 学习笔记页的组件层（对标 yhblogs.cn 文章页）：只在 page 类型注入，
-// 规则全部限定 body.siyuan-mode，首页/文章页/归档页不受影响。
-hexo.extend.injector.register('head_end', notesStyle, 'page');
-/* ── 页面模式类：构建期写进 <body>，而不是等 JS 运行时再加 ─────────────
-   站点有四套版式，全靠 body 上的模式类切换：
-     blog-home-mode / blog-post-mode / archive-mode / siyuan-mode（+ is-knowledge-home）
-   这些类原来分别由 site-shell.js、siyuan-knowledge.js 在 body_end 才加，
-   于是浏览器先把 NexT 的旧布局画一遍，类名到位后再整块挪位：
-   实测首页版心宽度会先按 1280px 画一次再变成 1180px（CLS 0.16），
-   归档页顶栏先只有品牌带、导航解析完再顶下来 68px（CLS 0.19）。
-   这里在构建期就把类写进 <body>，样式从第一帧就是最终形态。 */
 /* 关掉 JavaScript 时：首页列表、笔记的目录树、侧栏卡片都不出现，
    正文虽然还在，但页面上没有任何可点的入口。这里塞一段纯 HTML 的提示。 */
-const noScriptHint = '<noscript class="noscript-hint">本站的目录与文章列表由脚本渲染，'
-  + '开启 JavaScript 可获得完整体验；也可以直接浏览 <a href="/archives/">文章归档</a>、'
+const noScriptHint = '<noscript class="noscript-hint">启用 JavaScript 可搜索全文档目录。'
+  + '你也可以直接浏览 <a href="/archives/">文章归档</a>、'
   + '<a href="/siyuan/">学习笔记</a>、<a href="/tags/">标签</a>。</noscript>';
-hexo.extend.filter.register('after_render:html', html => {
-  if (html.includes('noscript-hint')) return html;
+hexo.extend.filter.register('after_render:html', (html, locals) => {
+  if (!locals?.path?.startsWith('siyuan/') || html.includes('noscript-hint')) return html;
   return html.replace(/<body([^>]*)>/i, function (m, attrs) {
     return '<body' + attrs + '>' + noScriptHint;
   });
@@ -131,7 +95,7 @@ hexo.extend.filter.register('after_render:html', (html, locals) => {
   } else if (/^\/siyuan(\/|$)/.test(p)) {
     cls.push('siyuan-mode');
     if (p === '/siyuan') cls.push('is-knowledge-home');
-  } else if (p === '/') {
+  } else if (p === '/' || /class="main-inner index\b/.test(html)) {
     cls.push('blog-home-mode');
   } else if (page.layout === 'post') {
     cls.push('blog-post-mode');
@@ -146,10 +110,6 @@ hexo.extend.filter.register('after_render:html', (html, locals) => {
     return `<body${attrs} class="${names}">`;
   });
 });
-
-hexo.extend.injector.register('body_end', notesScript, 'page');
-// 左侧全文档目录（重写版）：纯链接 + 整页跳转，不再做前端路由
-hexo.extend.injector.register('body_end', treeScript, 'page');
 
 // 给主题自己输出的 main.css 补上同样的缓存指纹（NexT 模板不改，只在渲染结果里替换）。
 hexo.extend.filter.register('after_render:html', html => html.replace(
@@ -224,9 +184,9 @@ function injectKnowledgeHero(html, locals) {
   const stats = cachedStats || { notes: 0, daily: 0, partitions: 0 };
   const title = (locals.page && locals.page.title) || '学习笔记';
   const hero = `<section class="siyuan-hero">`
-    + `<div class="siyuan-hero-kicker">PERSONAL KNOWLEDGE BASE</div>`
+    + ``
     + `<h1>${title}</h1>`
-    + `<p>沿着主题探索笔记，也可以顺着引用回到知识形成的上下文。这里与普通博客时间线相互独立。</p>`
+    + `<p>按主题浏览笔记，也可以通过文档间的引用查找相关内容。</p>`
     + `<div class="siyuan-stats">`
     + `<div class="siyuan-stat"><strong>${stats.notes}</strong><span>主题文档</span></div>`
     + `<div class="siyuan-stat"><strong>${stats.daily || 0}</strong><span>日记文档</span></div>`
