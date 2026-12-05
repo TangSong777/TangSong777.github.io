@@ -148,6 +148,14 @@
     '<div class="siyuan-tree-scroll"><ul class="nt-tree"></ul><p class="siyuan-tree-empty" hidden>没有找到匹配文档</p></div>';
   panel.querySelector('.siyuan-tree-home span:last-child').textContent = rootNode.title;
 
+  var topMenu = document.querySelector('#nv2-nav .nv2-menu');
+  if (topMenu) {
+    var drawerMenu = topMenu.cloneNode(true);
+    drawerMenu.setAttribute('role', 'navigation');
+    drawerMenu.setAttribute('aria-label', '站点导航');
+    panel.querySelector('.siyuan-tree-search').before(drawerMenu);
+  }
+
   var scroller = panel.querySelector('.siyuan-tree-scroll');
   var tree = panel.querySelector('.nt-tree');
   var empty = panel.querySelector('.siyuan-tree-empty');
@@ -265,7 +273,12 @@
   document.body.appendChild(toggle);
   syncInert();
   var mq = window.matchMedia('(min-width: 1101px)');
-  (mq.addEventListener ? mq.addEventListener('change', syncInert) : mq.addListener(syncInert));
+  function syncViewport() {
+    if (railIsPermanent() && panel.classList.contains('is-open')) setOpen(false);
+    else syncInert();
+  }
+  if (mq.addEventListener) mq.addEventListener('change', syncViewport);
+  else mq.addListener(syncViewport);
 
   /* ── 8. 悬停预取：整页跳转也能很快 ───────────────────────────────────── */
   var prefetched = new Set();

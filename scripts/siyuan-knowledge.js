@@ -183,10 +183,10 @@ function injectKnowledgeHero(html, locals) {
   if (html.indexOf('class="siyuan-hero"') >= 0) return html;
   const stats = cachedStats || { notes: 0, daily: 0, partitions: 0 };
   const title = (locals.page && locals.page.title) || '学习笔记';
-  const hero = `<section class="siyuan-hero">`
-    + ``
+  const hero = `<section class="siyuan-hero" aria-label="学习笔记概览">`
+    + `<div class="siyuan-hero-kicker">PERSONAL KNOWLEDGE BASE</div>`
     + `<h1>${title}</h1>`
-    + `<p>按主题浏览笔记，也可以通过文档间的引用查找相关内容。</p>`
+    + `<p>沿着主题探索笔记，也可以顺着引用回到知识形成的上下文。这里与普通博客时间线相互独立。</p>`
     + `<div class="siyuan-stats">`
     + `<div class="siyuan-stat"><strong>${stats.notes}</strong><span>主题文档</span></div>`
     + `<div class="siyuan-stat"><strong>${stats.daily || 0}</strong><span>日记文档</span></div>`
