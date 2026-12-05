@@ -1,9 +1,8 @@
 /**
  * 排版一致性守卫。
  *
- * 目标：editor.yanghanlin.cn 里看到的文章，和 blogs 发布后的文章长得一样。
- * 两边分属 Stylus（站点）和 JS（编辑器），没法共用变量，所以这里把关键数值
- * 从源码里解析出来逐项比对——任何一边单独改动都会让本测试失败。
+ * 对照工作台实时预览与博客正文的排版。这里把 Stylus 和编辑器里的颜色
+ * 解析到 HanLin 色板，再逐项比对。
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,6 +15,7 @@ const repo = resolve(here, '../../..');
 
 export const paths = {
   site: resolve(repo, 'source/_data/styles.styl'),
+  palette: resolve(repo, 'source/css/hanlin-series.css'),
   preview: resolve(repo, 'tools/article-studio/public/js/typora-live-preview.js'),
   app: resolve(repo, 'tools/article-studio/public/app.js'),
 };
@@ -25,7 +25,8 @@ function read(path) {
 }
 
 /** 从 Stylus 的 .post-body 块里取一张「属性 → 值」表。 */
-export function parseSiteBody(styl) {
+export function parseSiteBody(styl, palette) {
+  const variables = colorVariables(palette + '\n' + styl);
   const body = styl.slice(styl.indexOf('.post-body {'));
   const out = {};
   // 只取 .post-body 直接一级的声明（h1..h6 / p / li 前的那些）
@@ -40,32 +41,36 @@ export function parseSiteBody(styl) {
   }
   const blockquote = /blockquote\s*\{([^}]*)\}/.exec(body);
   if (blockquote) {
-    const bg = colorOf(blockquote[1], 'background', styl);
-    const border = colorOf(blockquote[1], 'border-left-color', styl);
+    const bg = resolveColor(/background:\s*([^;\n]+)/.exec(blockquote[1])?.[1], variables);
+    const border = resolveColor(/border-left-color:\s*([^;\n]+)/.exec(blockquote[1])?.[1], variables);
     if (bg) out.quoteBg = bg;
     if (border) out.quoteBorder = border;
   }
-  const heading = colorOf(body.slice(body.indexOf('h1, h2, h3')), 'color', styl);
+  const heading = resolveColor(/color:\s*([^;\n]+)/.exec(body.slice(body.indexOf('h1, h2, h3')))?.[1], variables);
   if (heading) out.headingColor = heading;
   return out;
 }
 
-/**
- * 取某个属性声明的最终颜色，支持 `var(--x)` 回溯。
- * styles.styl 里早先写的是字面量 #xxxxxx，后来统一改成 CSS 变量（--green-wash 等），
- * 只认十六进制的正则就解析不到了，会让本测试误报——这里顺着变量表查一层。
- */
-function colorOf(css, prop, styl) {
-  const hex = new RegExp(prop + ':\\s*(#[0-9a-fA-F]{6})').exec(css);
-  if (hex) return hex[1].toLowerCase();
-  const v = new RegExp(prop + ':\\s*var\\(--([\\w-]+)\\)').exec(css);
-  if (!v) return undefined;
-  const def = new RegExp('--' + v[1] + ':\\s*(#[0-9a-fA-F]{6})').exec(styl);
-  return def ? def[1].toLowerCase() : undefined;
+function colorVariables(css) {
+  return new Map(Array.from(css.matchAll(/(--[\w-]+):[ \t]*([^;\n]+)/g),
+    ([, name, value]) => [name, value.trim()]));
+}
+
+function resolveColor(value, variables) {
+  const visited = new Set();
+  while (value) {
+    const color = value.trim().toLowerCase();
+    if (/^#[0-9a-f]{6}$/.test(color)) return color;
+    const name = /^var\((--[\w-]+)\)$/.exec(color)?.[1];
+    if (!name || visited.has(name)) return undefined;
+    visited.add(name);
+    value = variables.get(name);
+  }
 }
 
 /** 从 CodeMirror baseTheme 里取编辑器侧的同名指标。 */
-export function parseEditor(preview, app) {
+export function parseEditor(preview, app, palette) {
+  const variables = colorVariables(palette);
   const out = {};
   for (const level of [1, 2, 3, 4, 5, 6]) {
     const m = new RegExp(`'\\.cm-md-h${level}':\\s*\\{[^}]*fontSize:\\s*'([\\d.]+em)'`).exec(preview);
@@ -73,15 +78,13 @@ export function parseEditor(preview, app) {
   }
   const quote = /'\.cm-md-quote-line':\s*\{([^}]*)\}/.exec(preview);
   if (quote) {
-    const bg = /backgroundColor:\s*'(#[0-9a-fA-F]{6})'/.exec(quote[1]);
-    const border = /borderLeft:\s*'\d+px solid (#[0-9a-fA-F]{6})'/.exec(quote[1]);
-    if (bg) out.quoteBg = bg[1].toLowerCase();
-    if (border) out.quoteBorder = border[1].toLowerCase();
+    out.quoteBg = resolveColor(/backgroundColor:\s*'([^']+)'/.exec(quote[1])?.[1], variables);
+    out.quoteBorder = resolveColor(/borderLeft:\s*'\d+px solid ([^']+)'/.exec(quote[1])?.[1], variables);
   }
-  const link = /'\.cm-md-link':\s*\{[^}]*color:\s*'(#[0-9a-fA-F]{6})'/.exec(preview);
-  if (link) out.linkColor = link[1].toLowerCase();
-  const h1 = /'\.cm-md-h1':\s*\{[^}]*color:\s*'(#[0-9a-fA-F]{6})'/.exec(preview);
-  if (h1) out.headingColor = h1[1].toLowerCase();
+  const link = /'\.cm-md-link':\s*\{[^}]*color:\s*'([^']+)'/.exec(preview);
+  out.linkColor = resolveColor(link?.[1], variables);
+  const h1 = /'\.cm-md-h1':\s*\{[^}]*color:\s*'([^']+)'/.exec(preview);
+  out.headingColor = resolveColor(h1?.[1], variables);
 
   const font = /'&':\s*\{[^}]*fontSize:\s*'([\d.]+px)'/.exec(app);
   if (font) out.fontSize = font[1];
@@ -92,8 +95,9 @@ export function parseEditor(preview, app) {
   return out;
 }
 
-const site = parseSiteBody(read(paths.site));
-const editor = parseEditor(read(paths.preview), read(paths.app));
+const palette = read(paths.palette);
+const site = parseSiteBody(read(paths.site), palette);
+const editor = parseEditor(read(paths.preview), read(paths.app), palette);
 
 test('站点样式文件可解析', () => {
   assert.ok(site.fontSize, 'styles.styl 里找不到 .post-body 的 font-size');
@@ -119,6 +123,7 @@ test('标题六级比例一致', () => {
 });
 
 test('引用块底色与左边框一致', () => {
+  assert.ok(site.quoteBg && site.quoteBorder, '找不到博客正文的引文颜色');
   assert.equal(editor.quoteBg, site.quoteBg, `引用底色 编辑器 ${editor.quoteBg} ≠ 站点 ${site.quoteBg}`);
   assert.equal(editor.quoteBorder, site.quoteBorder, `引用边框 编辑器 ${editor.quoteBorder} ≠ 站点 ${site.quoteBorder}`);
 });
@@ -127,9 +132,10 @@ test('标题颜色一致', () => {
   assert.equal(editor.headingColor, site.headingColor, `标题色 编辑器 ${editor.headingColor} ≠ 站点 ${site.headingColor}`);
 });
 
-test('链接色不回到主题蓝', () => {
-  assert.ok(editor.linkColor, '编辑器里找不到链接色');
-  assert.notEqual(editor.linkColor, '#1f6feb', '编辑器链接又变回蓝色系了，与站点绿色主题不一致');
+test('工作台链接使用 HanLin 强调色', () => {
+  const linkColor = resolveColor('var(--hanlin-accent-ink)', colorVariables(palette));
+  assert.ok(linkColor, 'HanLin 色板里找不到链接色');
+  assert.equal(editor.linkColor, linkColor);
 });
 
 test('编辑器字体栈与站点相同', () => {

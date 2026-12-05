@@ -1661,8 +1661,8 @@ function initializeRichEditor() {
     '.cm-line': { padding: '0' },
     '&.cm-focused': { outline: 'none' },
     '.cm-activeLine': { backgroundColor: 'transparent' },
-    '.cm-selectionBackground, ::selection': { backgroundColor: 'rgba(31, 81, 71, .14)' },
-    '&.cm-focused .cm-selectionBackground': { backgroundColor: 'rgba(31, 81, 71, .18)' },
+    '.cm-selectionBackground, ::selection': { backgroundColor: 'var(--hanlin-hover)' },
+    '&.cm-focused .cm-selectionBackground': { backgroundColor: 'var(--hanlin-pressed)' },
     '.cm-cursor': { borderLeftWidth: '2px' },
   });
 
