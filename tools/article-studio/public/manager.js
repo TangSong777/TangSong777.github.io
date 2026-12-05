@@ -12,6 +12,7 @@
     notebook: '',
     historyRules: { excludedDocuments: [], privateValues: [] },
     historyDocs: [],
+    historyLoaded: false,
     comments: [],
     submissions: [],
     editing: null,
@@ -38,27 +39,30 @@
       return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
     } catch (e) { return ''; }
   }
+  var flushSequence = 0;
   function flushStudio() {
-    return new Promise(function (resolve) {
+    return new Promise(function (resolve, reject) {
       var frame = document.querySelector('.studio-frame');
-      if (!frame || !frame.contentWindow) return resolve();
+      if (!frame || !frame.contentWindow) return reject(new Error('工作台还没加载完'));
+      var requestId = ++flushSequence;
       var done = false;
       var timer = null;
-      function finish() {
+      function finish(error) {
         if (done) return;
         done = true;
         if (timer) clearTimeout(timer);
         window.removeEventListener('message', onMessage);
-        resolve();
+        if (error) reject(error);
+        else resolve();
       }
       function onMessage(event) {
-        if (!event.data || event.data.type !== 'studio-flushed') return;
-        if (event.data.ok === false) toast(event.data.message || '保存失败');
-        finish();
+        if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+        if (!event.data || event.data.type !== 'studio-flushed' || event.data.requestId !== requestId) return;
+        finish(event.data.ok === false ? new Error(event.data.message || '保存失败') : null);
       }
-      timer = setTimeout(finish, 8000);
+      timer = setTimeout(function () { finish(new Error('等待编辑器保存超时，请重试')); }, 8000);
       window.addEventListener('message', onMessage);
-      frame.contentWindow.postMessage({ type: 'studio-flush' }, location.origin);
+      frame.contentWindow.postMessage({ type: 'studio-flush', requestId: requestId }, location.origin);
     });
   }
 
@@ -66,8 +70,13 @@
     state.message = text;
     var el = document.getElementById('toast');
     if (el) { el.textContent = text; el.classList.add('is-on'); }
-    setTimeout(function () { if (el) el.classList.remove('is-on'); }, 2600);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      state.message = '';
+      document.getElementById('toast')?.classList.remove('is-on');
+    }, 2600);
   }
+  var toastTimer;
 
   /* 隐私规则保存后的重新发布/重新生成是后台任务，必须自己盯着状态，
      否则用户点完只看到一句「已保存」，失败也无从得知。 */
@@ -124,6 +133,8 @@
   var studioFrame = null;
   var studioReady = false;
   var studioPendingPath = null;
+  var positionFrame = 0;
+  var stageObserver = 'ResizeObserver' in window ? new ResizeObserver(scheduleStudioPosition) : null;
 
   function ensureStudioFrame(preloadPath) {
     if (studioFrame) return studioFrame;
@@ -137,7 +148,7 @@
     var frame = document.createElement('iframe');
     frame.className = 'studio-frame';
     frame.title = '文章工作台';
-    frame.src = '/studio.html?embed=1&t=' + Date.now() +
+    frame.src = '/studio.html?embed=1' +
       (preloadPath ? '&path=' + encodeURIComponent(preloadPath) : '');
     stage.appendChild(frame);
     studioFrame = frame;
@@ -159,6 +170,14 @@
     stage.style.visibility = 'visible';
   }
 
+  function scheduleStudioPosition() {
+    if (positionFrame || !state.editing) return;
+    positionFrame = requestAnimationFrame(function () {
+      positionFrame = 0;
+      updateStudioPosition();
+    });
+  }
+
   function sendStudioOpen(path) {
     if (!studioFrame || !path) return;
     studioFrame.contentWindow.postMessage({ type: 'studio-open', path: path }, location.origin);
@@ -178,15 +197,14 @@
     if (!host) return;
     ensureStudioFrame(path);
     updateStudioPosition();
+    if (stageObserver) stageObserver.observe(host);
     studioPendingPath = path;
-    if (studioReady) {
-      sendStudioOpen(path);
-    } else {
-      host.classList.add('is-loading');
-    }
+    if (studioReady) flushStudioOpen();
+    else host.classList.add('is-loading');
   }
 
   function detachStudio() {
+    if (stageObserver) stageObserver.disconnect();
     var stage = document.getElementById('studioStage');
     if (stage) stage.style.visibility = 'hidden';
   }
@@ -199,6 +217,12 @@
     } catch (e) { return ''; }
   }
 
+  function prewarmOnIntent(event) {
+    if (studioFrame || !event.target.closest('[data-view="articles"], [data-action="edit"]')) return;
+    var article = preloadPath();
+    if (article) ensureStudioFrame(article);
+  }
+
   async function api(url, options) {
     var opts = Object.assign({ credentials: 'same-origin' }, options || {});
     var method = (opts.method || 'GET').toUpperCase();
@@ -206,7 +230,10 @@
       opts.headers = Object.assign({}, opts.headers || {}, { 'x-article-studio-token': state.token });
     }
     var response = await fetch(url, opts);
-    if (response.status === 401) { renderLogin(); throw new Error('unauthorized'); }
+    if (response.status === 401) {
+      if (!app.querySelector('#login-form')) renderLogin();
+      throw new Error('unauthorized');
+    }
     var data = await response.json().catch(function () { return {}; });
     if (!response.ok) {
       // 把服务端的 code / warnings / details 一起带出去，
@@ -221,38 +248,105 @@
   }
 
   /* ---------------- 登录 ---------------- */
-  function renderLogin() {
-    app.innerHTML = '<div class="login"><canvas class="login-bg" aria-hidden="true"></canvas><form class="login-card" id="login-form">' +
-      '<h1>管理中心</h1><p>学习笔记 · 博客 · 岁月史书</p>' +
-      '<label class="field"><span>密码</span><input id="login-password" type="password" autocomplete="current-password" required></label>' +
-      '<label class="field"><span>动态验证码（如已启用）</span><input id="login-totp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>' +
-      '<button class="btn primary block" type="submit">登录</button>' +
-      '<div class="login-msg" id="login-msg"></div></form></div>';
-    if (!document.querySelector('script[src*=login-bg]')) { var _lb = document.createElement('script'); _lb.src = '/login-bg.js'; document.body.appendChild(_lb); }
+  function renderLogin(config, message) {
+    var totpEnabled = config?.totpEnabled ?? state.totpEnabled;
+    ++loadSequence;
+    ++articleSequence;
+    detachStudio();
+    if (studioFrame) studioFrame.remove();
+    studioFrame = null;
+    studioReady = false;
+    studioPendingPath = null;
+    state.editing = null;
+    state.studioDirty = 0;
+    state.view = 'overview';
+    state.historyLoaded = false;
+    state.historyDocs = [];
+    state.historyRules = { excludedDocuments: [], privateValues: [] };
+    state.token = '';
+    if (taskPollTimer) clearTimeout(taskPollTimer);
+    app.innerHTML = '<main class="login"><div class="login-panel">' +
+      '<section class="login-intro"><span class="hanlin-mark hanlin-mark-large" aria-hidden="true">文</span>' +
+      '<h1>管理中心</h1><p>学习笔记、博客与岁月史书</p></section>' +
+      '<form class="login-card" id="login-form"><h2>登录</h2>' +
+      '<label class="field"><span>访问密码</span><input id="login-password" type="password" autocomplete="current-password" required></label>' +
+      '<label class="field"' + (totpEnabled === false ? ' hidden' : '') + '><span>动态验证码' +
+      (totpEnabled ? '' : '（如已启用）') + '</span><input id="login-totp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>' +
+      '<button class="btn primary block" type="submit">进入工作台</button>' +
+      '<div class="login-msg" id="login-msg" role="status"></div></form></div></main>';
+    document.getElementById('login-msg').textContent = message || '';
     document.getElementById('login-form').addEventListener('submit', async function (event) {
       event.preventDefault();
       var msg = document.getElementById('login-msg');
+      var submit = event.currentTarget.querySelector('[type=submit]');
+      var password = document.getElementById('login-password');
+      var totpInput = document.getElementById('login-totp');
       msg.textContent = '登录中…';
+      submit.disabled = true;
       try {
         var data = await fetch('/api/login', {
           method: 'POST', credentials: 'same-origin',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
-            password: document.getElementById('login-password').value,
-            totp: document.getElementById('login-totp').value.trim(),
+            password: password.value,
+            totp: totpInput.value.trim(),
           }),
         }).then(function (r) { return r.json(); });
-        if (data.ok) loadAll();
-        else msg.textContent = data.error || '登录失败';
+        if (data.ok) {
+          await loadAll();
+        } else {
+          var reason = data.message || data.error || '登录失败';
+          msg.textContent = reason;
+          var field = /验证码/.test(reason) && !totpInput.closest('[hidden]') ? totpInput : password;
+          field.focus();
+          field.select();
+        }
       } catch (e) { msg.textContent = '网络异常，请重试'; }
+      finally { submit.disabled = false; }
     });
   }
 
   /* ---------------- 数据 ---------------- */
-  async function loadAll() {
+  var loadSequence = 0;
+  var articleSequence = 0;
+
+  function applyHistory(data) {
+    if (!data) return;
+    state.historyRules = data.rules || state.historyRules;
+    state.historyDocs = data.documents || [];
+    state.historyLoaded = true;
+  }
+
+  var historyRequest;
+  async function showHistoryPrivacy() {
+    if (state.historyLoaded || historyRequest) return;
+    var sequence = loadSequence;
+    historyRequest = api('/api/history-privacy');
     try {
-      // Round 73：config 与其余接口并行（GET 请求不依赖 token，省一次串行往返）
-      // 每一个接口单独兜底：某个接口坏掉时只让对应模块空着，不要整页跟着白屏
+      var data = await historyRequest;
+      if (sequence !== loadSequence) return;
+      applyHistory(data);
+      if (state.view === 'privacy' && state.privacyTab === 'history') render();
+    } catch (error) {
+      var status = document.getElementById('history-loading');
+      if (status) status.textContent = error.message || '读取失败';
+      var retry = app.querySelector('[data-action=load-history]');
+      if (retry) retry.hidden = false;
+    } finally {
+      historyRequest = null;
+    }
+  }
+
+  async function loadAll() {
+    var sequence = ++loadSequence;
+    var preflight = window.__configPromise;
+    window.__configPromise = null;
+    try {
+      var config = (await preflight) || await api('/api/config');
+      if (sequence !== loadSequence) return;
+      state.totpEnabled = config.totpEnabled;
+      if (config.authenticated === false) { renderLogin(config); return; }
+      state.token = config.token || '';
       var safe = function (promise, fallback) {
         return promise.catch(function (error) {
           if (error && error.message === 'unauthorized') throw error;
@@ -260,35 +354,28 @@
         });
       };
       var results = await Promise.all([
-        safe(window.__configPromise || api('/api/config'), { token: '' }),
         safe(api('/api/articles'), { articles: [] }),
         safe(api('/api/siyuan-privacy'), { rules: state.rules, documents: [], notebook: '' }),
-        safe(api('/api/history-privacy'), { rules: state.historyRules, documents: [] }),
         safe(api('/api/admin/comments'), { comments: [] }),
         safe(api('/api/admin/submissions'), { submissions: [] }),
         safe(api('/api/pending'), { articles: [], ahead: 0 }),
+        state.historyLoaded ? safe(api('/api/history-privacy')) : null,
       ]);
-      window.__configPromise = null;
-      state.token = results[0].token || '';
-      state.articles = results[1].articles || [];
-      state.rules = results[2].rules || state.rules;
-      state.documents = results[2].documents || [];
-      state.notebook = results[2].notebook || '';
-      state.historyRules = results[3].rules || state.historyRules;
-      state.historyDocs = results[3].documents || [];
-      state.comments = results[4].comments || [];
-      state.submissions = results[5].submissions || [];
-      state.pending = results[6] || { articles: [], ahead: 0 };
+      if (sequence !== loadSequence) return;
+      state.articles = results[0].articles || [];
+      state.rules = results[1].rules || state.rules;
+      state.documents = results[1].documents || [];
+      state.notebook = results[1].notebook || '';
+      state.comments = results[2].comments || [];
+      state.submissions = results[3].submissions || [];
+      state.pending = results[4] || { articles: [], ahead: 0 };
+      applyHistory(results[5]);
       render();
-      // Round 69：页面数据就绪后空闲预热工作台 iframe，点「编辑」时零等待
-      if ('requestIdleCallback' in window) {
-        requestIdleCallback(function () { try { ensureStudioFrame(preloadPath()); } catch (e) {} }, { timeout: 2500 });
-      } else {
-        setTimeout(function () { try { ensureStudioFrame(preloadPath()); } catch (e) {} }, 1500);
-      }
+      if (state.view === 'privacy' && state.privacyTab === 'history' && !state.historyLoaded) await showHistoryPrivacy();
     } catch (error) {
-      if (error.message === 'unauthorized') return;
-      try { render(); } catch (e) { renderLogin(); }
+      if (sequence !== loadSequence || error.message === 'unauthorized') return;
+      if (app.querySelector('.topbar')) toast(error.message);
+      else renderLogin(null, '连接失败，请重试。');
     }
   }
 
@@ -299,23 +386,25 @@
     var excluded = (state.rules.excludedDocuments || []).length;
 
     function item(view, label, count) {
-      return '<button data-view="' + view + '" class="' + (state.view === view ? 'is-active' : '') + '">' +
+      return '<button type="button" data-view="' + view + '"' +
+        (state.view === view ? ' class="is-active" aria-current="page"' : '') + '>' +
         esc(label) + (count ? '<span class="badge">' + count + '</span>' : '') + '</button>';
     }
 
-    return '<aside class="side">' +
+    return '<nav class="side" aria-label="管理分区">' +
       item('overview', '概览', 0) +
       item('articles', '文章', state.articles.length) +
       item('review', '审核', pending + pendingComments) +
       item('privacy', '隐私', excluded) +
-      '</aside>';
+      '</nav>';
   }
 
   // 页面内的页签：把「审核」「隐私」这类多子页收进同一个模块，左侧导航只留大块
   function tabs(active, group, items) {
     return '<div class="tabs">' + items.map(function (it) {
       var cls = 'tab' + (it.key === active ? ' is-active' : '');
-      return '<button type="button" class="' + cls + '" data-tab="' + it.key + '" data-tab-group="' + group + '">' +
+      return '<button type="button" class="' + cls + '" aria-pressed="' + (it.key === active) +
+        '" data-tab="' + it.key + '" data-tab-group="' + group + '">' +
         esc(it.label) + (it.count ? '<span class="badge">' + it.count + '</span>' : '') + '</button>';
     }).join('') + '</div>';
   }
@@ -336,24 +425,24 @@
     if (unshipped) todos.push('<li><button class="link" data-action="publish-all">' + unshipped + ' 篇文章改动还没上线</button></li>');
     if (pending) todos.push('<li><button class="link" data-view="review">' + pending + ' 条内容补充申请待审核</button></li>');
     if (pendingComments) todos.push('<li><button class="link" data-view="review">' + pendingComments + ' 条评论待审核</button></li>');
-    return '<section class="card"><div class="card-head"><h2>概览</h2>' +
-      '<div class="row-actions"><button class="btn" data-action="refresh">刷新数据</button></div></div><div class="stats">' +
+    return '<section class="overview-summary" aria-label="内容统计"><div class="stats">' +
       stat(state.articles.length, '博客文章') +
       stat(state.rules && (state.rules.excludedDocuments || []).length, '笔记隐私排除') +
       stat(pending, '待处理补充') +
       stat(approved, '已采纳') +
       stat(state.comments.length, '评论') +
       '</div></section>' +
+      '<div class="overview-columns">' +
       '<section class="card"><div class="card-head"><h2>待办</h2></div>' +
       (todos.length ? '<ul class="todo">' + todos.join('') + '</ul>'
         : '<p class="empty">没有待处理的事，改动都已保存并上线。</p>') + '</section>' +
-      '<section class="card"><div class="card-head"><h2>去往</h2></div><div class="row-actions">' +
+      '<section class="card"><div class="card-head"><h2>常用入口</h2></div><div class="row-actions">' +
       '<button class="btn" data-view="articles">文章与排序</button>' +
       '<button class="btn" data-view="review">内容与评论审核</button>' +
-      '<button class="btn" data-view="privacy">两套隐私规则</button>' +
+      '<button class="btn" data-view="privacy">两套隐私规则</button></div><div class="site-links">' +
       '<a class="btn" href="https://blogs.yanghanlin.cn" target="_blank" rel="noopener">查看博客</a>' +
       '<a class="btn" href="https://history.yanghanlin.cn" target="_blank" rel="noopener">查看岁月史书</a>' +
-      '</div></section>';
+      '</div></section></div>';
   }
 
   function viewArticles() {
@@ -461,7 +550,7 @@
         '<span class="doc-meta">' + esc(item.date || fmt(item.updatedAt)) + '</span></button>';
     }).join('');
     return '<section class="editor-layout">' +
-      '<aside class="doc-rail"><div class="doc-rail-head"><strong>文章（' + state.articles.length + '）</strong>' +
+      '<aside class="doc-rail"><div class="doc-rail-head"><h2>文章列表（' + state.articles.length + '）</h2>' +
       '<span class="doc-rail-actions">' +
       '<button class="btn tiny" data-action="article-mode" data-mode="order">排序</button>' +
       '<button class="btn tiny" data-action="new-article">新建</button></span></div>' +
@@ -550,16 +639,19 @@
   function showHistoryDoc(doc) {
     var old = document.getElementById('historyDocDialog');
     if (old) old.remove();
-    var wrap = document.createElement('div');
+    var wrap = document.createElement('dialog');
     wrap.id = 'historyDocDialog';
     wrap.className = 'doc-view';
     var close = document.createElement('button');
     close.type = 'button';
     close.className = 'btn';
     close.textContent = '关闭';
-    close.addEventListener('click', function () { wrap.remove(); });
+    close.addEventListener('click', function () { wrap.close(); });
+    wrap.addEventListener('close', function () { wrap.remove(); });
     var title = document.createElement('h3');
     title.textContent = doc.title || '';
+    title.id = 'historyDocTitle';
+    wrap.setAttribute('aria-labelledby', title.id);
     var pre = document.createElement('pre');
     pre.className = 'doc-source';
     pre.textContent = doc.content || '';
@@ -567,9 +659,13 @@
     wrap.appendChild(title);
     wrap.appendChild(pre);
     document.body.appendChild(wrap);
+    wrap.showModal();
   }
 
   function viewHistoryPrivacy() {
+    if (!state.historyLoaded) return '<section class="card"><h2>岁月史书隐私</h2>' +
+      '<p id="history-loading" class="empty" role="status">正在读取隐私规则…</p>' +
+      '<button hidden class="btn" data-action="load-history">重试</button></section>';
     var excluded = new Set(state.historyRules.excludedDocuments || []);
     var docs = state.historyDocs || [];
     var head = '<div class="card-head"><h2>岁月史书隐私（排除 ' + excluded.size + ' / 共 ' + docs.length + '）</h2>' +
@@ -657,7 +753,7 @@
   function viewComments() {
     if (!state.comments.length) return '<section class="card"><div class="card-head"><h2>评论</h2></div><p class="empty">还没有评论</p></section>';
     return '<section class="card"><div class="card-head"><h2>评论（' + state.comments.length + '）</h2>' +
-      '<span class="hint">通过后才会显示在博客页面上</span></div>' + state.comments.map(function (item) {
+        '<span class="hint">通过后才公开显示</span></div>' + state.comments.map(function (item) {
       var status = commentStatus(item);
       var statusText = status === 'pending' ? '待审核' : status === 'rejected' ? '已驳回' : '已通过';
       var docName = commentDocName(item.page);
@@ -721,12 +817,30 @@
       : '';
     var dirtyChip = '<button class="top-btn" data-action="save-all"' + (state.studioDirty ? '' : ' disabled') + '>' +
       (state.studioDirty ? '保存（' + state.studioDirty + ' 篇）' : '保存') + '</button>';
-    app.innerHTML = '<header class="topbar"><div class="brand">管理中心<span>学习笔记 · 博客 · 岁月史书</span></div>' +
+    var pageTitles = { overview: '概览', articles: '文章', review: '审核', privacy: '隐私' };
+    var title = state.editing ? '文章工作台' : (pageTitles[state.view] || pageTitles.overview);
+    var active = document.activeElement;
+    var activeKeys = ['data-view', 'data-tab', 'data-tab-group', 'data-action', 'data-path', 'data-id', 'data-status']
+      .filter(function (key) { return active && app.contains(active) && active.hasAttribute(key); });
+    var focusSelector = activeKeys.map(function (key) {
+      return '[' + key + '="' + CSS.escape(active.getAttribute(key)) + '"]';
+    }).join('');
+    app.innerHTML = '<a class="skip-link" href="#manager-content">跳到内容</a>' +
+      '<header class="topbar"><button type="button" class="brand" data-view="overview">' +
+      '<span class="hanlin-mark" aria-hidden="true">文</span><span>管理中心</span></button>' +
       '<div class="top-actions">' + dirtyChip + pendingChip + '<button class="top-btn" data-action="refresh">刷新</button>' +
       '<button class="top-btn" data-action="logout">退出</button></div></header>' +
-      '<div class="layout">' + sidebar() + '<main class="content">' + (views[state.view] || views.overview)() + '</main></div>' +
-      '<div id="toast" class="toast"></div>';
-    if (state.editing) attachStudio(state.editing && state.editing.path);
+      '<div class="layout">' + sidebar() + '<main id="manager-content" class="content' + (state.editing ? ' is-editing' : '') +
+      '" tabindex="-1"><header class="page-head"><h1>' + title + '</h1>' +
+      (state.editing ? '<button class="btn" type="button" data-action="back-to-articles">全部文章</button>' : '') +
+      '</header>' + (views[state.view] || views.overview)() + '</main></div>' +
+      '<div id="toast" class="toast" role="status"></div>';
+    if (state.editing) attachStudio(state.editing.path);
+    if (focusSelector) {
+      var scope = active.closest('.side') ? app.querySelector('.side') : app;
+      var next = scope.querySelector(focusSelector);
+      if (next) next.focus({ preventScroll: true });
+    }
     if (state.message) {
       var el = document.getElementById('toast');
       if (el) { el.textContent = state.message; el.classList.add('is-on'); }
@@ -760,8 +874,11 @@
     // 先取一次最新列表：文章可能刚在工作台里（或另一个标签页）被删掉、改名，
     // 这时候直接挂 iframe 只会看到一个「文章不存在」的空编辑器。
     // Round 45
+    var sequence = ++articleSequence;
+    var view = state.view;
     try {
       var latest = await api('/api/articles');
+      if (sequence !== articleSequence || state.view !== view) return;
       state.articles = latest.articles || [];
       var alive = state.articles.some(function (item) { return item.path === path; });
       if (!alive) {
@@ -771,8 +888,10 @@
         return;
       }
     } catch (error) {
+      if (error.message === 'unauthorized') return;
       // 列表拉不到就照常打开，让工作台自己报错
     }
+    if (sequence !== articleSequence || state.view !== view) return;
     state.editing = { path: path };
     try { localStorage.setItem('manager.last-path', path); } catch (error) {}
     render();
@@ -781,6 +900,7 @@
   // 工作台（iframe）里删掉文章后，母页面要跟着回列表并刷新，不然列表还留着死条目。
   // Round 45
   window.addEventListener('message', function (event) {
+    if (event.origin !== location.origin || event.source !== studioFrame?.contentWindow) return;
     var data = event.data;
     if (data && data.type === 'studio-dirty') {
       var next = Number(data.count) || 0;
@@ -830,11 +950,13 @@
       if (tabGroup === 'review') state.reviewTab = tabKey;
       else if (tabGroup === 'privacy') state.privacyTab = tabKey;
       render();
+      if (tabGroup === 'privacy' && tabKey === 'history' && !state.historyLoaded) await showHistoryPrivacy();
       return;
     }
 
     var viewButton = event.target.closest('[data-view]');
     if (viewButton) {
+      ++articleSequence;
       // 旧入口（置顶排序 / 已采纳 / 垃圾桶 / 评论 / 岁月史书隐私）一律归到新模块
       var legacy = {
         pinned: ['articles', { articleMode: 'order' }],
@@ -861,6 +983,7 @@
         if (article) { await openEditor(article.path); return; }
       }
       render();
+      if (state.view === 'privacy' && state.privacyTab === 'history' && !state.historyLoaded) await showHistoryPrivacy();
       return;
     }
 
@@ -875,6 +998,7 @@
         return;
       }
       if (action === 'refresh') { loadAll(); return; }
+      if (action === 'load-history') { await showHistoryPrivacy(); return; }
       if (action === 'pin-top' || action === 'pin-up' || action === 'pin-down' || action === 'order-reset') {
         return changePinOrder(action, target.getAttribute('data-path'));
       }
@@ -904,7 +1028,7 @@
         target.textContent = '正在构建并上线…';
         try {
           // 先把编辑器里还没落盘的改动写下去，否则「上线」只会带上已保存的那些。
-          if (state.studioDirty) await flushStudio();
+          if (studioReady || state.studioDirty) await flushStudio();
           var published = await api('/api/publish', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
           toast(published.message || '已上线');
         } catch (publishError) {
@@ -1067,7 +1191,7 @@
 
   // 接收 iframe 内的回执与就绪通知
   window.addEventListener('message', function (event) {
-    if (event.origin !== location.origin) return;
+    if (event.origin !== location.origin || event.source !== studioFrame?.contentWindow) return;
     var data = event.data || {};
     if (data.type === 'studio-error') {
       console.error('[studio]', data.message, data.file + ':' + data.line);
@@ -1088,7 +1212,9 @@
     if (data.type === 'studio-published') { toast('已上传'); loadAll(); }
   });
 
-  window.addEventListener('resize', updateStudioPosition);
-  window.addEventListener('scroll', updateStudioPosition, { passive: true });
+  app.addEventListener('pointerover', prewarmOnIntent);
+  app.addEventListener('focusin', prewarmOnIntent);
+  window.addEventListener('resize', scheduleStudioPosition);
+  window.addEventListener('scroll', scheduleStudioPosition, { passive: true });
   loadAll();
 })();

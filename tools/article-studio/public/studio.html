@@ -1,22 +1,22 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <script>window.addEventListener('error', function (e) { try { parent.postMessage({ type: 'studio-error', message: e.message, line: e.lineno, file: e.filename }, location.origin); } catch (x) {} });</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>文章工作台 · YangHanLin</title>
   <link rel="icon" sizes="32x32" href="/images/avatar-32.jpg">
   <link rel="apple-touch-icon" href="/site-preview/images/avatar.jpg?v=80260905">
-  <link rel="stylesheet" href="/styles.css?v=58">
+  <link rel="stylesheet" href="/hanlin-series.css?v=2">
+  <link rel="stylesheet" href="/styles.css?v=61">
   <link rel="preload" as="script" href="/vendor/codemirror.bundle.js?v=21">
-  <link rel="preload" href="/api/config" as="fetch" crossorigin="anonymous">
+  <script>window.__configPromise = fetch("/api/config").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });</script>
 </head>
 <body>
-<div id="studioBoot" style="position:fixed;inset:0;display:grid;place-items:center;background:#f2f7f6;color:#5f7d78;font:14px/1.6 system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;z-index:9999">文章工作台 · 加载中…</div>
+<div id="studioBoot" role="status">文章工作台 · 加载中…</div>
   <header class="topbar">
     <button id="mobileMenuButton" class="mobile-menu" type="button" aria-label="打开文章列表" aria-expanded="false">☰</button>
     <div class="brand">
-      <span class="brand-mark">文</span>
+      <span class="hanlin-mark" aria-hidden="true">文</span>
       <div><strong>文章工作台</strong><small>Markdown · Hexo · Git</small></div>
     </div>
     <div class="top-actions">
@@ -35,7 +35,7 @@
     <button id="panelBackdrop" class="panel-backdrop" type="button" aria-label="关闭文章列表"></button>
     <aside class="article-panel">
       <div class="panel-heading">
-        <div><span class="eyebrow">CONTENT</span><h1>文章</h1></div>
+        <div><h2>文章</h2></div>
         <div class="panel-actions"><button id="newButton" class="icon-button" title="新建文章" aria-label="新建文章">＋</button><button id="closePanelButton" class="icon-button panel-close" type="button" aria-label="关闭文章列表">×</button></div>
       </div>
       <label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="搜索文章"><button type="button" class="search-clear" id="searchClear" aria-label="清空搜索" hidden>✕</button></label>
@@ -45,22 +45,22 @@
 
     <section class="editor-shell">
       <div id="emptyState" class="empty-state hidden">
-        <div class="empty-icon">✦</div>
-        <h2>开始写一篇文章</h2>
+        <h1>开始写一篇文章</h1>
         <p>从左侧选择文章，或者创建一篇新文章。</p>
         <button id="emptyNewButton" class="button primary">新建文章</button>
       </div>
 
       <div id="editorView" class="editor-view hidden">
         <div class="document-bar">
-          <div><span id="documentPath" class="document-path"></span><h2 id="documentTitle">未命名文章</h2></div>
+          <div><span id="documentPath" class="document-path"></span><h1 id="documentTitle">未命名文章</h1></div>
           <div class="document-actions">
             <button id="metadataButton" class="rename-button metadata-button" title="编辑标题、发布时间、分类等文章信息">信息</button>
             <button id="outlineToggle" class="rename-button" type="button" aria-pressed="true" title="显示或隐藏文章大纲">大纲</button>
-            <div class="view-tabs" role="tablist">
-              <button class="view-tab active" data-view="wysiwyg">所见即所得</button>
-              <button class="view-tab" data-view="source">源码</button>
-              <button class="view-tab" data-view="split">双栏</button>
+            <button id="embeddedSettingsButton" class="rename-button" type="button" aria-haspopup="dialog" aria-controls="settingsDialog">设置</button>
+            <div class="view-tabs" role="group" aria-label="编辑模式">
+              <button class="view-tab active" aria-pressed="true" data-view="wysiwyg">所见即所得</button>
+              <button class="view-tab" aria-pressed="false" data-view="source">源码</button>
+              <button class="view-tab" aria-pressed="false" data-view="split">双栏</button>
             </div>
             <button id="swapPanes" class="rename-button swap-button" type="button" title="交换左右面板" hidden>⇄</button>
           </div>
@@ -90,7 +90,7 @@
             <button data-action="link" title="链接（Ctrl+K）">↗</button><button data-action="divider" title="插入分割线">—</button>
             <button data-action="table" title="插入表格"><svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.2"/><path d="M3 9.5h18"/><path d="M9.5 9.5v10"/></svg></button>
             <button data-action="tasklist" title="插入任务清单"><svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l1.8 1.8L9 5"/><path d="M4 14l1.8 1.8L9 12.5"/><path d="M12.5 7h7.5"/><path d="M12.5 14.5h7.5"/></svg></button>
-            <label class="image-button" title="插入图片"><svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4.6-4.6 3.1 3.1 2.6-2.6 4.7 4.7"/></svg><input id="imageInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple></label>
+            <button type="button" class="image-button" id="pickImage" aria-label="插入图片" title="插入图片"><svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4.6-4.6 3.1 3.1 2.6-2.6 4.7 4.7"/></svg></button><input hidden id="imageInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple>
             <span class="format-hint">可粘贴或拖入图片</span>
           </div>
           <div id="richEditor" class="rich-editor" aria-label="所见即所得编辑器"></div>
@@ -107,9 +107,9 @@
   <dialog id="loginDialog" class="login-dialog">
     <form id="loginForm" method="dialog">
       <div class="login-head">
-        <span class="login-mark" aria-hidden="true">文</span>
+        <span class="hanlin-mark hanlin-mark-large" aria-hidden="true">文</span>
         <div>
-          <span class="eyebrow">ARTICLE STUDIO</span>
+
           <h2>登录工作台</h2>
         </div>
       </div>
@@ -130,7 +130,7 @@
 
   <dialog id="newDialog" class="new-dialog">
     <form id="newForm" method="dialog">
-      <span class="eyebrow">NEW ARTICLE</span><h2>新建文章</h2>
+      <h2>新建文章</h2>
       <p class="dialog-hint">与文章「信息」面板相同。创建后仍可在信息面板里继续修改。</p>
       <label>文章标题<input id="newTitle" required placeholder="例如：如何搭建个人博客"></label>
       <label>文件名<input id="newSlug" required placeholder="例如：build-personal-blog"><small>用于文件名和网址，发布后不建议修改。</small></label>
@@ -144,9 +144,9 @@
     </form>
   </dialog>
 
-  <dialog id="settingsDialog" class="settings-dialog">
+  <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle">
     <form id="settingsForm" method="dialog">
-      <span class="eyebrow">WORKSPACE SETTINGS</span><h2>工作台设置</h2>
+      <h2 id="settingsTitle">工作台设置</h2>
       <p>设置保存在 Rock 本机，刷新页面或重启工作台后仍然有效。</p>
       <label>自动保存间隔
         <div class="setting-input-row"><input id="autoSaveMinutes" type="number" min="1" max="1440" step="1" required><span>分钟</span></div>
@@ -166,7 +166,7 @@
   <dialog id="siyuanPrivacyDialog" class="privacy-dialog">
     <form id="siyuanPrivacyForm" method="dialog">
       <div class="privacy-dialog-header">
-        <div><span class="eyebrow">SIYUAN PRIVACY</span><h2>思源隐私规则</h2></div>
+        <div><h2>思源隐私规则</h2></div>
         <button id="closeSiyuanPrivacy" class="dialog-close" type="button" aria-label="关闭思源隐私规则">×</button>
       </div>
       <p>勾选的文档会发布到博客，取消勾选则不发布；指定的 IP、ID 或其他文本只在公开副本中替换为 <code>████</code>，思源原文保持不变。</p>
@@ -191,7 +191,7 @@
 
   <dialog id="publishDialog">
     <form id="publishForm" method="dialog">
-      <span class="eyebrow">PUBLISH</span><h2>构建并上传</h2>
+      <h2>构建并上传</h2>
       <p>先保存当前内容，然后把你保存过、还没上传的<strong>所有</strong>文章一起构建、提交并推送；仓库里与文章无关的改动不会被提交或上传。</p>
       <label>提交说明<input id="commitMessage" placeholder="docs(article): 更新保存后的文章"></label>
       <div id="warningBox" class="warning-box hidden"></div>
@@ -203,7 +203,7 @@
 
   <dialog id="renameDialog">
     <form id="renameForm" method="dialog">
-      <span class="eyebrow">RENAME</span><h2>修改文章文件名</h2>
+      <h2>修改文章文件名</h2>
       <p>文件名会影响文章网址。已发布文章改名后，原网址可能失效；对应的文章图片目录和 Markdown 图片链接会一并更新。</p>
       <label>新文件名<input id="renameFileName" required placeholder="例如：build-personal-blog"><small>无需输入 .md 后缀。</small></label>
       <div class="dialog-actions"><button id="cancelRename" type="button" class="button secondary">取消</button><button type="submit" class="button primary">确认修改</button></div>
@@ -212,7 +212,7 @@
 
   <dialog id="metadataDialog" class="metadata-dialog">
     <form id="metadataForm" method="dialog">
-      <span class="eyebrow">ARTICLE INFORMATION</span><h2>文章信息</h2>
+      <h2>文章信息</h2>
       <p id="metadataFileInfo" class="metadata-file-info"></p>
       <p>修改文章信息后点击应用，再按 Ctrl+S 保存，或等待自动保存。应用不会发布文章。</p>
       <div class="metadata-grid">
@@ -234,7 +234,7 @@
 
   <dialog id="markdownHelpDialog" class="markdown-help-dialog">
     <div class="markdown-help-header">
-      <div><span class="eyebrow">MARKDOWN GUIDE</span><h2>Markdown 语法速查</h2></div>
+      <div><h2>Markdown 语法速查</h2></div>
       <button id="closeMarkdownHelp" class="dialog-close" type="button" aria-label="关闭 Markdown 语法说明">×</button>
     </div>
     <div class="markdown-help-content">
@@ -276,8 +276,8 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="/vendor/codemirror.bundle.js?v=21" defer></script>
-  <script src="/js/typora-live-preview.js?v=28" defer></script>
-  <script src="/app.js?v=55" defer></script>
-  
+  <script src="/js/typora-live-preview.js?v=29" defer></script>
+    <script src="/app.js?v=59" defer></script>
+
 </body>
 </html>
