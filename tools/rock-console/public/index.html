@@ -5,41 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Rock 5B+ 控制台 · v56</title>
+<title>Rock 5B+ 控制台</title>
 <link rel="icon" type="image/jpeg" href="/avatar-32.jpg?v=1">
 <link rel="apple-touch-icon" href="/avatar-32.jpg?v=1">
 <link rel="preload" href="/api/config" as="fetch" crossorigin="anonymous">
-<style>#boot{position:fixed;inset:0;display:grid;place-items:center;background:#f2f7f6;color:#5f7d78;font:15px/1.6 "Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;z-index:0}</style>
-<link rel="stylesheet" href="/styles.css?v=56">
+<link rel="stylesheet" href="/hanlin-series.css?v=2">
+<link rel="stylesheet" href="/styles.css?v=62">
 </head>
 <body>
-<div id="boot">Rock 5B+ 控制台</div>
+<div id="boot" role="status">正在连接 Rock 5B+ 控制台…</div>
 
 <!-- 登录视图 -->
-<section id="login-view" class="login-shell" hidden>
-  <canvas class="login-bg" aria-hidden="true"></canvas>
-  <form id="login-form" class="login-card" autocomplete="off">
-    <div class="login-brand">
-      <span class="brand-mark">板</span>
-      <div><strong>Rock 5B+ 控制台</strong><small>状态 · 终端</small></div>
-    </div>
-    <h1>需要密码</h1>
+<main id="login-view" class="login-shell" hidden>
+  <div class="login-panel">
+    <header class="login-brand">
+      <span class="hanlin-mark hanlin-mark-large" aria-hidden="true">板</span>
+      <div id="login-title"><strong>Rock 5B+</strong><h1 id="page-title">开发板控制台</h1></div>
+    </header>
+    <form id="login-form" class="login-card" autocomplete="off">
+    <h2>登录</h2>
     <p class="muted">输入访问密码后即可查看开发板实时状态，并打开一个可交互终端。</p>
     <label for="password">访问密码</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
     <label for="totp" id="totp-label" hidden>动态验证码</label>
     <input id="totp" name="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="验证器 App 里的 6 位数字" hidden>
-    <button type="submit" id="login-button">登录</button>
+    <button type="submit" id="login-button">进入控制台</button>
     <p id="login-message" class="message" role="alert"></p>
     <p class="muted small">连续多次失败会临时锁定来源地址。</p>
-  </form>
-</section>
+    </form>
+  </div>
+</main>
 
 <!-- 控制台视图 -->
 <section id="console-view" hidden>
+  <a href="#console-content" class="skip-link">跳到控制台内容</a>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">板</span>
+      <span class="hanlin-mark" aria-hidden="true">板</span>
       <div class="brand-text">
         <strong id="host-name">Rock 5B+ 控制台</strong>
         <small id="host-detail">正在连接…</small>
@@ -59,26 +61,21 @@
   <div class="shell">
     <aside class="sidebar">
       <nav class="nav" aria-label="分区导航">
-        <button type="button" class="nav-item active" data-target="section-overview"><span class="nav-dot"></span>概览</button>
+        <button type="button" class="nav-item active" aria-current="location" data-target="section-overview"><span class="nav-dot"></span>概览</button>
         <button type="button" class="nav-item" data-target="section-system"><span class="nav-dot"></span>系统</button>
         <button type="button" class="nav-item" data-target="section-network"><span class="nav-dot"></span>网络</button>
         <button type="button" class="nav-item" data-target="section-services"><span class="nav-dot"></span>服务</button>
         <button type="button" class="nav-item" data-target="section-logs"><span class="nav-dot"></span>日志</button>
         <button type="button" class="nav-item" data-target="section-terminal"><span class="nav-dot"></span>终端</button>
       </nav>
-      <div class="sidebar-foot">
-        <p class="sidebar-label">采集间隔</p>
-        <p class="sidebar-value" id="sidebar-interval">--</p>
-      </div>
     </aside>
 
-    <main class="content">
+    <main class="content" id="console-content" tabindex="-1">
 
       <!-- 概览 -->
-      <section id="section-overview" class="section">
-        <header class="section-head">
-          <h1>概览</h1>
-          <p class="section-desc">关键指标，每秒刷新</p>
+      <section id="section-overview" class="section" aria-labelledby="page-title">
+        <header class="section-head overview-head" id="overview-title">
+          <p class="section-desc">采集间隔 <span id="sidebar-interval">—</span></p>
         </header>
 
         <div class="metrics">
@@ -123,21 +120,22 @@
       <!-- 系统 -->
       <section id="section-system" class="section">
         <header class="section-head">
-          <h1>系统</h1>
+          <h2>系统</h2>
           <p class="section-desc">运行时长、风扇、协处理器</p>
         </header>
         <div class="panels">
           <article class="card">
-            <h2>系统信息</h2>
+            <h3>系统信息</h3>
             <dl class="facts" id="system-facts"></dl>
           </article>
           <article class="card">
-            <h2>风扇与供电</h2>
+            <h3>风扇与供电</h3>
             <dl class="facts" id="fan-facts"></dl>
           </article>
           <article class="card">
-            <h2>NPU / GPU / 内存控制器</h2>
+            <h3>NPU / GPU / 内存控制器</h3>
             <dl class="facts" id="devfreq-facts"></dl>
+            <div id="devfreq-cores"></div>
           </article>
         </div>
       </section>
@@ -145,11 +143,11 @@
       <!-- 网络 -->
       <section id="section-network" class="section">
         <header class="section-head">
-          <h1>网络</h1>
+          <h2>网络</h2>
           <p class="section-desc">网卡地址与吞吐、远程串流状态</p>
         </header>
         <article class="card net-card">
-          <div class="net-table-wrap">
+          <div class="net-table-wrap" role="region" aria-label="网卡状态表" tabindex="0">
             <table class="net-table">
               <thead>
                 <tr>
@@ -170,38 +168,41 @@
       <!-- 服务 -->
       <section id="section-services" class="section">
         <header class="section-head">
-          <h1>服务</h1>
+          <h2>服务</h2>
           <p class="section-desc">systemd 单元状态、资源占用与定时计划</p>
         </header>
         <article class="card stream-card" id="stream-card">
           <div class="card-head">
-            <h2>远程串流</h2>
+            <h3>远程串流</h3>
             <span class="badge" id="stream-state" data-state="inactive">未运行</span>
           </div>
           <dl class="facts facts-cols" id="stream-facts"></dl>
           <div class="seg-block" id="seg-block" hidden>
-            <h3 class="seg-heading">远程串流时段</h3>
+            <h4 class="seg-heading">远程串流时段</h4>
             <div id="seg-days"></div>
           </div>
         </article>
 
         <article class="card services">
+          <h3>服务与定时任务</h3>
+          <div class="service-table-wrap" role="region" aria-label="服务与定时任务表" tabindex="0">
           <table>
-            <thead><tr><th>单元</th><th>状态</th><th>内存</th><th>定时</th><th>上次运行</th><th>下次执行</th><th></th></tr></thead>
+            <thead><tr><th>单元</th><th>状态</th><th>内存</th><th>定时</th><th>上次运行</th><th>下次执行</th><th>日志</th></tr></thead>
             <tbody id="service-rows"></tbody>
           </table>
+          </div>
         </article>
       </section>
 
       <!-- 日志 -->
       <section id="section-logs" class="section">
         <header class="section-head">
-          <h1>日志</h1>
+          <h2>日志</h2>
           <p class="section-desc">选择单元查看最近的活动记录</p>
         </header>
         <article class="card logs">
             <div class="card-head">
-              <h2>服务活动</h2>
+              <h3>服务活动</h3>
               <div class="log-actions">
                 <select id="log-unit" aria-label="选择服务"></select>
                 <select id="log-lines" aria-label="条数">
@@ -219,7 +220,7 @@
               <span class="muted small" id="activity-enabled"></span>
               <span class="muted small" id="activity-stats"></span>
             </div>
-            <input id="log-filter" type="search" class="log-filter" placeholder="按关键字过滤活动">
+            <input id="log-filter" type="search" class="log-filter" aria-label="按关键字过滤活动" placeholder="按关键字过滤活动">
           <ol id="activity-list" class="activity-list">
             <li class="activity-empty">未选择服务。在上方下拉框里选一个服务即可查看活动。</li>
           </ol>
@@ -229,7 +230,7 @@
       <!-- 终端 -->
       <section id="section-terminal" class="section">
         <header class="section-head">
-          <h1>终端</h1>
+          <h2>终端</h2>
           <p class="section-desc">以服务账号身份运行</p>
         </header>
         <article class="card terminal-card">
@@ -239,11 +240,11 @@
               <span class="rtt" id="terminal-rtt" hidden>RTT --</span>
               <button type="button" id="terminal-connect" class="ghost">新建会话</button>
               <button type="button" id="terminal-readonly" class="ghost" title="只读会话仅显示输出，不接受键盘输入">只读模式</button>
-              <button type="button" id="terminal-local" class="ghost active" title="本地输入：按键先在本地显示，回车时整行发送">本地输入</button>
+              <button type="button" id="terminal-local" class="ghost active" aria-pressed="true" title="本地输入：按键先在本地显示，回车时整行发送">本地输入</button>
               <button type="button" id="terminal-clear" class="ghost">清屏</button>
               <button type="button" id="terminal-font-dec" class="ghost" title="缩小字号">A−</button>
               <button type="button" id="terminal-font-inc" class="ghost" title="放大字号">A+</button>
-              <button type="button" id="terminal-fullscreen" class="ghost" title="全屏（Esc 退出）">全屏</button>
+              <button type="button" id="terminal-fullscreen" class="ghost" aria-pressed="false" title="全屏（Esc 退出）">全屏</button>
               <button type="button" id="terminal-close" class="ghost danger">断开</button>
             </div>
           </div>
@@ -259,5 +260,5 @@
   </div>
 </section>
 
-<script src="/app.js?v=61"></script><script src="/login-bg.js" defer></script></body>
+<script src="/app.js?v=66" defer></script></body>
 </html>

@@ -329,6 +329,8 @@ test('createMetricsCollector 组装完整快照并在第二次采样后给出占
     fixture.write('cpu/cpufreq/policy0/scaling_governor', 'ondemand\n');
     fixture.write('cpu/cpufreq/policy0/scaling_cur_freq', '1800000\n');
 
+    const serviceTime = 'Tue 2023-11-14 19:15:00 UTC';
+    const serviceMemory = 14361588;
     let tick = 0;
     const collector = createMetricsCollector({
       procRoot: join(fixture.root, 'proc'),
@@ -342,9 +344,14 @@ test('createMetricsCollector 组装完整快照并在第二次采样后给出占
       includeDocker: false,
       hostname: 'rock-5b-plus',
       clock: () => 1_700_000_000_000 + (tick += 2000),
-      runner: (command) => (command === 'systemctl'
-        ? { stdout: 'active\n', stderr: '', status: 0, error: null }
-        : { stdout: '', stderr: '', status: 1, error: null }),
+      runner: (command, args) => {
+        if (command !== 'systemctl') return { stdout: '', stderr: '', status: 1, error: null };
+        let stdout = '';
+        if (args[0] === 'is-active') stdout = 'active\n';
+        else if (args.includes('MemoryCurrent')) stdout = `Id=article-studio.service\nMemoryCurrent=${serviceMemory}\n`;
+        else if (args.includes('ActiveEnterTimestamp')) stdout = `Id=article-studio.service\nActiveEnterTimestamp=${serviceTime}\n`;
+        return { stdout, stderr: '', status: 0, error: null };
+      },
     });
 
     const first = collector.snapshot();
@@ -359,7 +366,15 @@ test('createMetricsCollector 组装完整快照并在第二次采样后给出占
     assert.equal(first.host.hostname, 'rock-5b-plus');
     assert.equal(first.host.kernel.startsWith('Linux version 6.1.84'), true);
     assert.equal(first.cpu.model, 'radxa,rock-5b-plus');
-    assert.deepEqual(first.services, [{ unit: 'article-studio.service', active: 'active', since: null }]);
+    assert.deepEqual(first.services, [{
+      unit: 'article-studio.service',
+      active: 'active',
+      since: serviceTime,
+      lastRun: serviceTime,
+      nextRun: null,
+      memory: serviceMemory,
+      timer: null,
+    }]);
     assert.equal(first.disks[0].mount, fixture.root);
     assert.equal(first.networks[0].rxBytesPerSecond, null);
 
