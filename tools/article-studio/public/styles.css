@@ -2,63 +2,63 @@
   color-scheme: light;
 
   /* ── 中性 ───────────────────────────────────── */
-  --ink: #1c2b2a;            /* 正文 */
-  --ink-deep: #152220;       /* 最深（深底上的字） */
-  --muted: #5f7573;          /* 次级文字 */
-  --muted-2: #8d9b97;        /* 更淡的说明 */
-  --line: #d8e5e3;           /* 常规边框 */
-  --line-strong: #c3d0ca;    /* 强调边框 */
-  --paper: #ffffff;          /* 卡片底 */
-  --canvas: #f2f7f6;         /* 画布 */
-  --surface: #fafcfb;        /* 比卡片略灰的区块 */
-  --surface-hover: #f3f8f6;  /* hover 底 */
+  --ink: var(--hanlin-ink);            /* 正文 */
+  --ink-deep: var(--hanlin-ink-strong);       /* 最深（深底上的字） */
+  --muted: var(--hanlin-muted);          /* 次级文字 */
+  --muted-2: var(--hanlin-muted);        /* 更淡的说明 */
+  --line: var(--hanlin-edge);           /* 常规边框 */
+  --line-strong: var(--hanlin-field-edge);    /* 强调边框 */
+  --paper: var(--hanlin-paper);          /* 卡片底 */
+  --canvas: var(--hanlin-canvas);         /* 画布 */
+  --surface: var(--hanlin-surface);        /* 比卡片略灰的区块 */
+  --surface-hover: var(--hanlin-row-hover);  /* hover 底 */
 
   /* ── 主色 青 ────────────────────────────────── */
-  --green-raw: #6a8d8c;      /* 烟雨青：装饰、渐变、进度 */
-  --green: #4d7572;          /* 深烟雨：链接、主按钮 */
-  --green-deep: #33544f;     /* 墨青：标题、强调 */
-  --green-dark: #24433c;     /* 深青：hover / 图标 */
-  --green-soft: #e6efee;     /* 青雾：浅底、行内代码底 */
-  --green-line: #d5e6dd;     /* 青边框 */
-  --green-wash: #eef4f3;     /* 引用底 */
+  --green-raw: var(--hanlin-accent);      /* 烟雨青：装饰、渐变、进度 */
+  --green: var(--hanlin-accent-ink);          /* 深烟雨：链接、主按钮 */
+  --green-deep: var(--hanlin-accent-deep);     /* 墨青：标题、强调 */
+  --green-dark: var(--hanlin-accent-deep);     /* 深青：hover / 图标 */
+  --green-soft: var(--hanlin-selected);     /* 青雾：浅底、行内代码底 */
+  --green-line: var(--hanlin-selected-line);     /* 青边框 */
+  --green-wash: var(--hanlin-row-hover);     /* 引用底 */
   /* ── 撞色 琥珀 / 玫红（方案 B）─────────────── */
-  --pop-amber: #d98324; --pop-amber-deep: #a9621a; --pop-amber-dark: #8a5c1a;
-  --pop-amber-soft: #fdf1e0; --pop-amber-line: #edc989;
-  --pop-rose: #c25b7e; --pop-rose-deep: #a8425f;
-  --pop-rose-soft: #fbeaf0; --pop-rose-line: #efc3d3;
-  --pop-coral: #e2705a;
+  --pop-amber: var(--hanlin-accent-ink); --pop-amber-deep: var(--hanlin-accent-deep); --pop-amber-dark: var(--hanlin-accent-deep);
+  --pop-amber-soft: var(--hanlin-header); --pop-amber-line: var(--hanlin-selected-line);
+  --pop-rose: var(--hanlin-outline); --pop-rose-deep: var(--hanlin-accent-ink);
+  --pop-rose-soft: var(--hanlin-selected); --pop-rose-line: var(--hanlin-selected-line);
+  --pop-coral: var(--hanlin-accent);
   /* ── 画布渐变端点 ─────────────────────────── */
-  --canvas-top: #f8fcfb; --canvas-bottom: #edf4f2;
-  --topbar-mid: #3f6156;
+  --canvas-top: var(--hanlin-paper); --canvas-bottom: var(--hanlin-canvas);
+  --topbar-mid: var(--hanlin-header);
 
   /* ── 辅助 赭（暖） ──────────────────────────── */
-  --amber: #a56213;          /* 强调 / 警告 */
-  --amber-deep: #6c430e;     /* 赭底上的字 */
-  --amber-soft: #fff4dd;     /* 提示框底 */
-  --amber-wash: #fff8ef;     /* 更浅的暖底 */
+  --amber: var(--hanlin-warning-ink);          /* 强调 / 警告 */
+  --amber-deep: var(--hanlin-warning-ink);     /* 赭底上的字 */
+  --amber-soft: var(--hanlin-warning-bg);     /* 提示框底 */
+  --amber-wash: var(--hanlin-warning-bg);     /* 更浅的暖底 */
   --amber-line: #edc989;     /* 赭边框 */
 
   /* ── 辅助 黛蓝（冷） ────────────────────────── */
-  --info: #3f6e8c;           /* 信息 / 外链 */
-  --info-soft: #e8f1f6;      /* 信息底 */
-  --info-line: #d2e2ec;      /* 信息边框 */
+  --info: var(--hanlin-accent-deep);           /* 信息 / 外链 */
+  --info-soft: var(--hanlin-surface);      /* 信息底 */
+  --info-line: var(--hanlin-edge);      /* 信息边框 */
 
   /* ── 语义 成功 ──────────────────────────────── */
-  --ok: #4f7c4f;             /* 成功 / 运行中 */
-  --ok-deep: #15332c;        /* 成功底上的字 */
-  --ok-soft: #dff8ee;        /* 成功底 */
+  --ok: var(--hanlin-success-ink);             /* 成功 / 运行中 */
+  --ok-deep: var(--hanlin-success-ink);        /* 成功底上的字 */
+  --ok-soft: var(--hanlin-success-bg);        /* 成功底 */
 
   /* ── 语义 危险 ──────────────────────────────── */
-  --bad: #b5473f;            /* 危险 / 删除 */
-  --bad-dark: #963a34;       /* 危险 hover */
-  --bad-deep: #7c2923;       /* 危险底上的字 */
-  --bad-soft: #fff0ef;       /* 错误底 */
-  --bad-line: #d99994;       /* 错误边框 */
+  --bad: var(--hanlin-danger-ink);            /* 危险 / 删除 */
+  --bad-dark: var(--hanlin-accent-deep);       /* 危险 hover */
+  --bad-deep: var(--hanlin-danger-ink);       /* 危险底上的字 */
+  --bad-soft: var(--hanlin-danger-bg);       /* 错误底 */
+  --bad-line: var(--hanlin-selected-line);       /* 错误边框 */
 
   /* ── 反色 ───────────────────────────────────── */
-  --on-accent: #ffffff;      /* 主色上的文字 */
+  --on-accent: var(--hanlin-paper);      /* 主色上的文字 */
 
-  --shadow: 0 18px 50px rgba(28, 64, 55, .10);
+  --shadow: var(--hanlin-shadow);
   --radius: 16px;
 
   font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
@@ -68,13 +68,7 @@ html, body { width: 100%; height: 100%; }
 body {
   margin: 0;
   color: var(--ink);
-  background:
-    radial-gradient(ellipse 1350px 720px at 92% -6%, rgba(217, 131, 36, .20), transparent 58%),
-    radial-gradient(ellipse 1050px 640px at -4% 102%, rgba(194, 91, 126, .16), transparent 56%),
-    radial-gradient(ellipse 900px 520px at 50% 46%, rgba(106, 141, 140, .08), transparent 72%),
-    linear-gradient(180deg, var(--canvas-top) 0%, var(--canvas) 42%, var(--canvas-bottom) 100%);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
+  background: var(--canvas);
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -96,36 +90,6 @@ button { cursor: pointer; }
   box-shadow: 0 12px 32px rgba(21, 34, 32, .22);
 }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-/* 字标字体：造字工房悦黑（非商用）常规体，只子集了字标用到的 15 个字（2.3 KB）。
-   只作用于字标，正文一律不换字体。 */
-@font-face {
-  font-family: "YueHei Wordmark";
-  src: url("/fonts/yuehei-wordmark.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  color: var(--green-deep);
-  background: linear-gradient(150deg, #f5fffd, var(--green-soft));
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), 0 6px 16px rgba(0, 0, 0, .18);
-  font-weight: 800;
-  font-size: 17px;
-}
-.brand-mark {
-  font-family: "YueHei Wordmark", "Microsoft YaHei UI", sans-serif;
-  font-size: 19px;
-  font-weight: 400;
-  letter-spacing: 0;
-  padding-top: 1px;
-}
-
 .brand strong, .brand small { display: block; }
 .brand strong { color: #fff; font-size: 15px; letter-spacing: .02em; }
 .brand small { margin-top: 2px; color: rgba(255, 255, 255, .55); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; }
@@ -275,7 +239,7 @@ h1 { margin: 3px 0 0; font-size: 23px; letter-spacing: -.01em; color: var(--gree
   background: var(--paper);
   box-shadow: 0 12px 34px rgba(28, 64, 55, .08);
 }
-.empty-state h2 { margin: 18px 0 8px; font-size: 22px; color: var(--green-deep); }
+.empty-state h1 { margin: 18px 0 8px; font-size: 22px; color: var(--green-deep); }
 .empty-state p { margin: 0 0 24px; color: var(--muted); }
 .empty-icon {
   display: grid;
@@ -314,7 +278,7 @@ h1 { margin: 3px 0 0; font-size: 23px; letter-spacing: -.01em; color: var(--gree
   background: linear-gradient(180deg, #ffffff, var(--surface));
 }
 .document-path { color: var(--muted-2); font-size: 11px; letter-spacing: .03em; }
-.document-bar h2 { margin: 4px 0 0; font-size: 18px; color: var(--green-deep); }
+.document-bar h1 { margin: 4px 0 0; font-size: 18px; color: var(--green-deep); }
 .document-actions { display: flex; align-items: center; gap: 8px; }
 .rename-button {
   height: 32px;
@@ -474,7 +438,6 @@ dialog label small { display: block; margin-top: 5px; color: var(--muted); font-
   .topbar { position: relative; z-index: 8; height: 60px; padding: 0 8px; }
   .mobile-menu { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border: 0; border-radius: 10px; color: var(--green-deep); background: var(--green-soft); font-size: 20px; }
   .brand { gap: 8px; }
-  .brand-mark { width: 34px; height: 34px; }
   .brand strong { font-size: 14px; }
   .brand small { display: none; }
   .top-actions { gap: 6px; }
@@ -494,7 +457,7 @@ dialog label small { display: block; margin-top: 5px; color: var(--muted); font-
   .document-bar { height: 66px; }
   .document-bar { padding: 0 12px; }
   .document-path { display: block; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .document-bar h2 { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+  .document-bar h1 { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
   .rename-button { padding: 0 8px; font-size: 12px; }
   .metadata-button { padding-inline: 9px; }
   .view-tabs { padding: 2px; }
@@ -771,16 +734,16 @@ body.embed-mode .editor-toolbar { flex-wrap: nowrap; }
    文档开头 --- 到 --- 之间的 YAML 既不是正文也不该被当成 Markdown 渲染，
    这里统一做成一块浅灰等宽属性区：可编辑、可选中，但不再放大成标题。 */
 .cm-md-fm-line {
-  background: #f4f7f6;
-  color: #63716f;
+  background: var(--hanlin-surface);
+  color: var(--hanlin-muted);
   font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Menlo, monospace;
   font-size: 12.5px;
   line-height: 1.75;
   box-shadow: inset 3px 0 0 #d8e5e3;
 }
 .cm-md-fm-line.cm-activeLine {
-  background: #eef4f3;
-  color: #3f4d4b;
+  background: var(--hanlin-selected);
+  color: var(--hanlin-ink-soft);
 }
 
 /* ══ Round 50 覆盖：新顶栏高度 66+3、embed 与移动端对齐 ══════ */
@@ -804,7 +767,7 @@ body.embed-mode .editor-shell { padding: 0; }
 
 /* ══ Round 50b：空状态与顶栏文字细节 ═════════════════════════ */
 .empty-state .button.primary { color: var(--ink-deep); }
-.empty-state h2 { margin: 20px 0 10px; font-size: 20px; letter-spacing: .01em; }
+.empty-state h1 { margin: 20px 0 10px; font-size: 20px; letter-spacing: .01em; }
 .empty-state p { margin: 0 0 26px; font-size: 13.5px; }
 .article-list:empty::after {
   content: "还没有文章";
@@ -817,7 +780,7 @@ body.embed-mode .editor-shell { padding: 0; }
 }
 .save-state { color: rgba(255, 255, 255, .78); }
 .identity-state { color: rgba(255, 255, 255, .7); }
-.document-bar h2 { font-weight: 700; }
+.document-bar h1 { font-weight: 700; }
 
 /* ══ Round 50c：文档栏控件排布 ═══════════════════════════════ */
 .document-actions { gap: 10px; }
@@ -860,7 +823,6 @@ dialog input:focus, dialog textarea:focus { background: var(--paper); }
   .topbar { padding: 0 10px; gap: 8px; }
   .brand { gap: 7px; min-width: 0; }
   .brand strong { font-size: 13px; white-space: nowrap; }
-  .brand-mark { width: 30px; height: 30px; border-radius: 9px; font-size: 14px; }
   .top-actions { gap: 6px; }
   .save-state, .identity-state { display: none; }
   .settings-button { flex: 0 0 34px; width: 34px; height: 30px; padding: 0; }
@@ -876,7 +838,7 @@ dialog input:focus, dialog textarea:focus { background: var(--paper); }
   }
   .document-bar > div:first-child { min-width: 0; }
   .document-path { font-size: 10px; }
-  .document-bar h2 { max-width: 100%; margin-top: 2px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .document-bar h1 { max-width: 100%; margin-top: 2px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .document-actions { gap: 6px; flex-wrap: wrap; }
   .rename-button { height: 27px; padding: 0 8px; font-size: 11px; }
   .view-tabs { padding: 2px; }
@@ -892,7 +854,7 @@ dialog input:focus, dialog textarea:focus { background: var(--paper); }
   .rich-editor .cm-content { max-width: 100%; padding: 0 14px 40vh; }
   .pane-footer { padding: 0 10px; }
   .empty-state { padding: 24px 16px; }
-  .empty-state h2 { font-size: 18px; }
+  .empty-state h1 { font-size: 18px; }
 }
 
 /* ══ Round 50f：窄屏文档栏排布 ═══════════════════════════════ */
@@ -975,7 +937,7 @@ dialog input[type="number"]:focus { border-color: var(--green); box-shadow: 0 0 
   .document-bar { flex-wrap: wrap; height: auto; min-height: 70px; gap: 8px; padding: 12px 14px; }
   .document-bar > div:first-child { min-width: 0; flex: 1 1 auto; }
   .document-path { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .document-bar h2 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .document-bar h1 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .document-actions { flex-wrap: wrap; gap: 8px; }
   .rename-button, .view-tab, .document-actions .button { flex: 0 0 auto; white-space: nowrap; }
   .editor-view { grid-template-rows: auto minmax(0, 1fr); }
@@ -996,19 +958,6 @@ dialog input[type="number"]:focus { border-color: var(--green); box-shadow: 0 0 
 .login-dialog { width: min(440px, calc(100vw - 30px)); }
 .login-dialog form { padding: 26px 27px 22px; }
 .login-head { display: flex; align-items: center; gap: 13px; }
-.login-mark {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
-  color: #fff;
-  background: linear-gradient(140deg, var(--green-deep), var(--green) 58%, var(--green-raw));
-  box-shadow: 0 8px 18px rgba(31, 81, 71, .22);
-  font-size: 19px;
-  font-weight: 800;
-}
 .login-head .eyebrow { display: block; margin-bottom: 3px; }
 .login-head h2 { margin: 0; font-size: 22px; letter-spacing: -.015em; }
 .login-lead { margin: 13px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
@@ -1165,3 +1114,94 @@ body.embed-mode .editing-surface.split-mode .source-pane { padding-left: 10px; p
 .new-dialog .dialog-hint { margin: 2px 0 12px; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .new-dialog .new-dialog-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 600px) { .new-dialog .new-dialog-grid { grid-template-columns: 1fr; } }
+
+/* 编辑控制区与管理中心使用相同的暖色表面，正文保留发布页的排版。 */
+#studioBoot {
+  background: var(--canvas);
+  color: var(--muted);
+  display: grid;
+  inset: 0;
+  place-items: center;
+  position: fixed;
+  z-index: 9999;
+}
+body::before { display: none; }
+[hidden] { display: none !important; }
+:is(a, button, input, select, textarea, [tabindex="0"]):focus-visible { outline: 3px solid var(--hanlin-accent-ink); outline-offset: 2px; }
+.rich-editor:focus-within, .source-pane:focus-within { box-shadow: inset 0 0 0 2px var(--hanlin-accent-ink); }
+.topbar {
+  background: var(--hanlin-shell);
+  border-bottom: 1px solid var(--hanlin-shell-line);
+  box-shadow: inset 0 2px var(--hanlin-outline);
+  color: var(--ink);
+}
+.topbar .brand strong { color: var(--ink); }
+.topbar :is(.brand small, .identity-state, .save-state) { color: var(--muted); }
+.topbar :is(.settings-button, .button.secondary, .mobile-menu) {
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+.topbar :is(.settings-button, .button.secondary):hover { background: var(--green-soft); color: var(--green-deep); }
+.topbar .button.primary, .button.primary {
+  background: var(--hanlin-accent);
+  border: 1px solid var(--hanlin-outline);
+  color: var(--hanlin-action-ink);
+  box-shadow: none;
+}
+.button.primary:hover:not(:disabled) { background: var(--hanlin-accent-hover); }
+.button.primary:active:not(:disabled) { background: var(--hanlin-accent-pressed); }
+:is(.settings-button, .button, .tab, .rename-button, .outline-article-toggle) { border-radius: var(--hanlin-control-radius); }
+.editor-shell .editor-view, .workspace .article-panel, .empty-state { border-color: var(--line); box-shadow: none; }
+.document-bar { background: var(--hanlin-paper); min-width: 0; }
+.document-bar h1 { font-size: clamp(16px, 2.8vw, 24px); }
+.document-path { color: var(--muted); }
+.view-tabs { background: var(--hanlin-surface); border: 1px solid var(--line); border-radius: 7px; }
+.view-tab { color: var(--muted); border-radius: 5px; }
+.view-tab.active { background: var(--hanlin-selected); color: var(--hanlin-accent-ink); box-shadow: inset 0 -2px var(--hanlin-outline); }
+.editor-toolbar { background: var(--hanlin-surface); gap: 3px; scrollbar-width: thin; }
+.editor-toolbar::-webkit-scrollbar { display: initial; height: 5px; }
+.editor-toolbar :is(button, .image-button) { border-radius: 6px; color: var(--green-deep); min-width: 33px; }
+.editor-toolbar :is(button, .image-button):hover { background: var(--green-soft); color: var(--green-dark); }
+.editor-toolbar :focus-visible { outline-offset: -2px; }
+.outline-heading { background: var(--hanlin-row-hover); }
+.rich-editor .cm-selectionBackground, .rich-editor .cm-content ::selection { background: var(--hanlin-pressed); }
+.login-dialog, dialog { border-color: var(--line-strong); }
+.login-field input { border-radius: var(--hanlin-field-radius); }
+
+@media (max-width: 1100px) {
+  .editor-view { position: relative; }
+  #outlineToggle { display: inline-flex; align-items: center; }
+  body.outline-mobile-open .editing-surface > .article-outline {
+    background: var(--hanlin-paper);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    box-shadow: 0 10px 26px rgb(var(--hanlin-overlay-rgb) / .13);
+    display: flex;
+    left: 8px;
+    max-height: 60%;
+    max-width: calc(100% - 16px);
+    position: absolute;
+    top: min(112px, 23%);
+    width: 245px;
+    z-index: 7;
+  }
+}
+@media (max-width: 650px) {
+  body.embed-mode .document-bar { padding: 8px 10px; }
+  .document-actions { justify-content: flex-start; width: auto; }
+  .document-actions .view-tabs { margin-left: 0; }
+  body .editor-view #editingSurface.split-mode {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 37px minmax(0, 1fr) minmax(0, 1fr) 25px;
+  }
+  body .editor-view #editingSurface.split-mode > :is(.editor-toolbar, .rich-editor, .source-pane, .pane-footer) { grid-column: 1; }
+  body .editor-view #editingSurface.split-mode > .rich-editor { grid-row: 2; }
+  body .editor-view #editingSurface.split-mode > .source-pane { border-top: 1px solid var(--line-strong); display: grid; grid-row: 3; }
+  body.split-swapped .editor-view #editingSurface.split-mode > .rich-editor { grid-row: 3; }
+  body.split-swapped .editor-view #editingSurface.split-mode > .source-pane { grid-row: 2; }
+  body .editor-view #editingSurface.split-mode > .pane-footer { grid-row: 4; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; }
+}

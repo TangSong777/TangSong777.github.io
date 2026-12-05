@@ -200,11 +200,11 @@
 
   var liveStyles = EditorView.baseTheme({
     /* 标题比例与 blogs 的 .post-body 完全一致：2 / 1.6 / 1.3 / 1.15 / 1.05 / 1 */
-    '.cm-md-h1': { fontSize: '2em', fontWeight: '700', lineHeight: '1.35', color: '#33544f' },
-    '.cm-md-h2': { fontSize: '1.6em', fontWeight: '700', lineHeight: '1.4', color: '#33544f' },
-    '.cm-md-h3': { fontSize: '1.3em', fontWeight: '700', lineHeight: '1.45', color: '#33544f' },
-    '.cm-md-h4': { fontSize: '1.15em', fontWeight: '700', lineHeight: '1.5', color: '#33544f' },
-    '.cm-md-h5': { fontSize: '1.05em', fontWeight: '700', color: '#33544f' },
+    '.cm-md-h1': { fontSize: '2em', fontWeight: '700', lineHeight: '1.35', color: '#292e5e' },
+    '.cm-md-h2': { fontSize: '1.6em', fontWeight: '700', lineHeight: '1.4', color: '#292e5e' },
+    '.cm-md-h3': { fontSize: '1.3em', fontWeight: '700', lineHeight: '1.45', color: '#292e5e' },
+    '.cm-md-h4': { fontSize: '1.15em', fontWeight: '700', lineHeight: '1.5', color: '#292e5e' },
+    '.cm-md-h5': { fontSize: '1.05em', fontWeight: '700', color: '#292e5e' },
     '.cm-md-h6': { fontSize: '1em', fontWeight: '700', color: '#5d6d6b' },
 
     '.cm-md-strong': { fontWeight: '700' },
@@ -213,13 +213,13 @@
     '.cm-md-code': {
       fontFamily: 'ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, monospace',
       background: '#eaf1f0',
-      color: '#33544f',
+      color: '#292e5e',
       borderRadius: '4px',
       padding: '.08em .32em',
       fontSize: '.88em',
     },
     '.cm-md-link': {
-      color: '#4d7572',
+      color: '#4a54a0',
       textDecoration: 'underline',
       textUnderlineOffset: '2px',
       cursor: 'pointer',
@@ -227,13 +227,13 @@
     '.cm-md-quote-line': {
       // 与站点 styles.styl 的 .post-body blockquote 逐项对齐：
       // 左边框是琥珀（不是烟雨青）、正文色是深青、底色是 --green-wash
-      borderLeft: '3px solid #d98324',
+      borderLeft: '3px solid #4a54a0',
       paddingLeft: '.75em',
-      color: '#33544f',
-      backgroundColor: '#eef4f3',
+      color: '#292e5e',
+      backgroundColor: '#edf0ff',
     },
     '.cm-md-bullet': {
-      color: '#33544f',
+      color: '#292e5e',
       fontWeight: '700',
       display: 'inline-block',
       width: '.95em',
@@ -294,11 +294,11 @@
       transition: 'background-color .12s ease, border-color .12s ease',
       fontSize: '.85em',
       verticalAlign: 'baseline',
-      color: '#33544f',
+      color: '#292e5e',
     },
     '.cm-md-task-done': {
-      backgroundColor: '#33544f',
-      borderColor: '#33544f',
+      backgroundColor: '#292e5e',
+      borderColor: '#292e5e',
       color: '#fff',
     },
 
@@ -322,7 +322,7 @@
     },
     /* Round 43b: 表格卡配色对齐发布页。
        发布页（siyuan-knowledge.css 1270–1282）是：外框 1px #d8e5e3、圆角 12px、
-       表头底色 #eef4f3、表头文字 #1c2b2a、表头下 2px 琥珀线 #edc989、无斑马纹。
+       表头底色 #edf0ff、表头文字 #1c2b2a、表头下 2px 琥珀线 #edc989、无斑马纹。
        编辑器以前表头文字偏绿、底线是灰的 1px、还多一层 even 斑马，
        同一张表在编辑器里和在页面上长得不一样。 */
     '.cm-md-table-widget table': {
@@ -338,7 +338,7 @@
       display: 'table',
     },
     '.cm-md-table-widget th': {
-      background: '#eef4f3',
+      background: '#edf0ff',
       color: '#1c2b2a',
       fontWeight: '700',
       padding: '9px 12px',
@@ -934,11 +934,11 @@
     { tag: tags.strong, fontWeight: '700' },
     { tag: tags.emphasis, fontStyle: 'italic' },
     { tag: tags.strikethrough, textDecoration: 'line-through' },
-    { tag: tags.link, color: '#4d7572' },
+    { tag: tags.link, color: '#4a54a0' },
     { tag: tags.url, color: '#8a9a98' },
     { tag: tags.monospace, fontFamily: 'ui-monospace, monospace' },
     { tag: tags.quote, color: '#5d6d6b' },
-    { tag: tags.list, color: '#33544f' },
+    { tag: tags.list, color: '#292e5e' },
     { tag: tags.contentSeparator, color: '#9aa8a6' },
 
     /* --- 代码块里的编程语言 ---

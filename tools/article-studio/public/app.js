@@ -1,6 +1,14 @@
-window.__configPromise = fetch('/api/config')
+window.__configPromise ||= fetch('/api/config')
   .then(function (r) { return r.ok ? r.json() : null; })
   .catch(function () { return null; });
+
+if (window.parent !== window) {
+  window.addEventListener('error', (event) => {
+    window.parent.postMessage({
+      type: 'studio-error', message: event.message, line: event.lineno, file: event.filename,
+    }, location.origin);
+  });
+}
 
 (function attachArticleMetadata(global) {
   const knownKeys = new Set(['title', 'date', 'updated', 'categories', 'tags', 'description']);
@@ -295,16 +303,16 @@ const state = {
   token: '', articles: [], currentPath: '', content: '', dirty: false, publishing: false,
   pending: 0, pendingAhead: 0,
   undoStack: [], redoStack: [], pendingEdit: null, applyingEdit: false,
-  identity: null, draftTimer: null, autoSaveTimer: null, autoSaving: false,
+  identity: null, autoSaveTimer: null, autoSaving: false,
   autoSaveMinutes: 3, dirtySince: null,
   authMode: 'local', authenticated: false,
   siyuanDocuments: [], privateIncluded: new Set(), collapsed: new Set(), documentTree: null,
   accessKey: mobileKeyFromUrl || sessionStorage.getItem('articleStudioKey') || '',
-  // 多篇一起改：切换文章时把没保存的内容留在内存里，最后一次「保存」统一写盘。
   drafts: new Map(),
-  // 「编辑器里现在装着哪一篇」——和内容同时更新，避免快速切换时张冠李戴。
-  editorPath: '',
-  selectSeq: 0,
+  storedDrafts: new Map(),
+  pendingDraft: null,
+  openingArticle: null,
+  savingDraft: null,
 };
 const $ = (selector) => document.querySelector(selector);
 const sourceEditor = $('#markdownEditor');
@@ -586,8 +594,10 @@ function scheduleAutoSave(delay) {
     state.autoSaving = true;
     try {
       const data = await saveArticle(false);
-      const suffix = data?.warnings?.length ? `，发现 ${data.warnings.length} 项可能的敏感内容` : '';
-      toast(`已自动保存${suffix}`);
+      if (data) {
+        const suffix = data.warnings?.length ? `，发现 ${data.warnings.length} 项可能的敏感内容` : '';
+        toast(`已自动保存${suffix}`);
+      }
     } catch (error) {
       toast(`自动保存失败：${error.message}；将在 1 分钟后重试`, true);
       scheduleAutoSave(AUTO_SAVE_RETRY_MS);
@@ -598,22 +608,24 @@ function scheduleAutoSave(delay) {
 }
 
 function draftCount() {
-  let count = state.drafts.size;
-  const owner = state.editorPath || state.currentPath;
-  if (owner && editor.value !== state.content && !state.drafts.has(owner)) count += 1;
-  return count;
+  const path = state.currentPath;
+  const currentUntracked = path && !state.drafts.has(path) && isCurrentDraft(editor.value);
+  return state.drafts.size + (currentUntracked ? 1 : 0);
 }
 
+let lastDraftNotice;
 function notifyDirty() {
   if (window.parent === window) return;
-  window.parent.postMessage({ type: 'studio-dirty', count: draftCount(), path: state.currentPath || '' }, location.origin);
+  const count = draftCount();
+  const path = state.currentPath;
+  if (lastDraftNotice?.count === count && lastDraftNotice.path === path) return;
+  lastDraftNotice = { count, path };
+  window.parent.postMessage({ type: 'studio-dirty', count, path }, location.origin);
 }
 
-function stashCurrentDraft() {
-  const owner = state.editorPath || state.currentPath;
-  if (!owner) return;
-  if (editor.value !== state.content) state.drafts.set(owner, editor.value);
-  else state.drafts.delete(owner);
+function isCurrentDraft(content) {
+  const saving = state.savingDraft;
+  return content !== state.content || (saving?.path === state.currentPath && content !== saving.content);
 }
 
 function setDirty(dirty) {
@@ -637,22 +649,59 @@ function draftKey(path) {
   return `article-studio:draft:${path}`;
 }
 
-function storeDraftSoon(pendingValue) {
-  clearTimeout(state.draftTimer);
-  if (!state.currentPath) return;
-  state.draftTimer = setTimeout(() => {
-    try {
-      localStorage.setItem(draftKey(state.currentPath), JSON.stringify({
-        content: pendingValue ?? editor.value,
-        savedAt: new Date().toISOString(),
-      }));
-    } catch { /* 浏览器禁用或空间不足时仍可手动保存到服务端 */ }
-  }, 600);
+function readBrowserDraft(path) {
+  try {
+    const draft = JSON.parse(localStorage.getItem(draftKey(path)) || 'null');
+    return typeof draft?.content === 'string' ? draft.content : undefined;
+  } catch { return undefined; }
 }
 
-function removeDraft(path = state.currentPath) {
-  if (!path) return;
-  try { localStorage.removeItem(draftKey(path)); } catch { /* 无可清理内容 */ }
+function cancelDraftWrite(path) {
+  if (state.pendingDraft?.path !== path) return;
+  clearTimeout(state.pendingDraft.timer);
+  state.pendingDraft = null;
+}
+
+function flushPendingDraft() {
+  const pending = state.pendingDraft;
+  if (!pending) return;
+  cancelDraftWrite(pending.path);
+  if (state.drafts.get(pending.path) !== pending.content) return;
+  try {
+    localStorage.setItem(draftKey(pending.path), JSON.stringify({
+      content: pending.content,
+      savedAt: new Date().toISOString(),
+    }));
+    state.storedDrafts.set(pending.path, pending.content);
+  } catch { /* 浏览器禁用或空间不足时仍可手动保存到服务端 */ }
+}
+
+function discardDraft(path, deleted = false) {
+  cancelDraftWrite(path);
+  state.drafts.delete(path);
+  const previous = state.storedDrafts.get(path);
+  state.storedDrafts.delete(path);
+  try {
+    if (deleted || (previous !== undefined && readBrowserDraft(path) === previous)) {
+      localStorage.removeItem(draftKey(path));
+    }
+  } catch { /* 没有可清理的浏览器草稿 */ }
+}
+
+function stashCurrentDraft(content = editor.value) {
+  const path = state.currentPath;
+  if (!path) return false;
+  if (!isCurrentDraft(content)) {
+    if (state.drafts.has(path) || state.storedDrafts.has(path)) discardDraft(path);
+    return false;
+  }
+  if (state.drafts.get(path) !== content) {
+    if (state.pendingDraft?.path !== path) flushPendingDraft();
+    cancelDraftWrite(path);
+    state.drafts.set(path, content);
+    state.pendingDraft = { path, content, timer: setTimeout(flushPendingDraft, 600) };
+  }
+  return true;
 }
 
 function closeArticlePanel() {
@@ -735,25 +784,32 @@ function updatePublishButton() {
 }
 
 async function selectArticle(path) {
-  // 不再拦截切换：当前这篇的改动先进草稿缓冲，回头切回来内容还在，最后统一保存。
+  const opening = { path, savedContent: undefined };
+  state.openingArticle = opening;
+  let data;
+  try {
+    data = await api(`/api/article?path=${encodeURIComponent(path)}`);
+    if (state.openingArticle !== opening) return false;
+  } catch (error) {
+    if (state.openingArticle !== opening) return false;
+    throw error;
+  } finally {
+    if (state.openingArticle === opening) state.openingArticle = null;
+  }
+  // 文章加载期间仍可输入，此时再保存旧编辑器的最新草稿。
   stashCurrentDraft();
-  const seq = ++state.selectSeq;
-  const data = await api(`/api/article?path=${encodeURIComponent(path)}`);
-  if (seq !== state.selectSeq) return false; // 更晚的一次切换已经开始了，丢弃这次结果
+  flushPendingDraft();
   state.currentPath = data.path;
-  state.editorPath = data.path;
-  state.content = data.content;
+  state.content = opening.savedContent ?? data.content;
   state.undoStack = [];
   state.redoStack = [];
   state.pendingEdit = null;
-  let initialContent = state.drafts.has(data.path) ? state.drafts.get(data.path) : data.content;
-  if (!state.drafts.has(data.path)) {
-    try {
-      const draft = JSON.parse(localStorage.getItem(draftKey(data.path)) || 'null');
-      // 浏览器草稿只当崩溃恢复用，不再弹窗打断；静默采用，切回来还能继续改。
-      if (draft?.content && draft.content !== data.content) initialContent = draft.content;
-    } catch { removeDraft(data.path); }
+  let draft = state.drafts.get(data.path);
+  if (draft === undefined) {
+    draft = readBrowserDraft(data.path);
+    if (draft !== undefined) state.storedDrafts.set(data.path, draft);
   }
+  const initialContent = draft ?? state.content;
   editor.value = initialContent;
   $('#documentPath').textContent = `source/_posts/${data.path}`;
   $('#emptyState').classList.add('hidden');
@@ -764,7 +820,7 @@ async function selectArticle(path) {
   }
   renderPreview({ immediate: true, resetScroll: true });
   updateCursor();
-  setDirty(initialContent !== data.content);
+  setDirty(stashCurrentDraft(initialContent));
   renderList();
   closeArticlePanel();
   scheduleArticleOutline();
@@ -772,53 +828,83 @@ async function selectArticle(path) {
   return true;
 }
 
+let saveQueue = Promise.resolve();
+function enqueueSave(write) {
+  const result = saveQueue.then(() => {
+    if (state.publishing) throw new Error('正在上传或删除文章，请完成后再保存。');
+    return write();
+  });
+  saveQueue = result.catch(() => {});
+  return result;
+}
+
+async function writeDraft(path, content) {
+  state.savingDraft = { path, content };
+  try {
+    const data = await api('/api/save', { method: 'POST', body: JSON.stringify({ path, content }) });
+    if (state.openingArticle?.path === path) state.openingArticle.savedContent = content;
+    if (state.currentPath === path) {
+      state.content = content;
+      state.dirtySince = null;
+      clearAutoSaveTimer();
+    } else if (state.drafts.get(path) === content) {
+      discardDraft(path);
+    }
+    return data;
+  } finally {
+    state.savingDraft = null;
+    setDirty(stashCurrentDraft());
+    flushPendingDraft();
+  }
+}
+
+function reportSaved(path, saved) {
+  loadArticles().catch(() => {});
+  if (window.parent !== window) window.parent.postMessage({ type: 'studio-saved', path, saved }, location.origin);
+}
+
 async function saveArticle(showToast = true) {
-  if (!state.currentPath) return;
-  const savedPath = state.currentPath;
-  const savedContent = editor.value;
-  const data = await api('/api/save', { method: 'POST', body: JSON.stringify({ path: savedPath, content: savedContent }) });
-  if (state.currentPath !== savedPath) return data;
-  state.content = savedContent;
-  const stillDirty = editor.value !== savedContent;
-  if (!stillDirty) removeDraft();
-  state.dirty = false;
-  state.dirtySince = null;
-  clearAutoSaveTimer();
-  setDirty(stillDirty);
-  await loadArticles();
-  if (showToast) toast(data.warnings.length ? `已保存；发现 ${data.warnings.length} 项可能的敏感内容` : data.message);
-  if (window.parent !== window) window.parent.postMessage({ type: 'studio-saved', path: savedPath }, location.origin);
-  return data;
+  const path = state.currentPath;
+  if (!path) return;
+  return enqueueSave(async () => {
+    if (state.currentPath === path) stashCurrentDraft();
+    const content = state.drafts.get(path);
+    if (content === undefined) return;
+    const data = await writeDraft(path, content);
+    reportSaved(path, 1);
+    if (showToast) toast(data.warnings?.length ? `已保存；发现 ${data.warnings.length} 项可能的敏感内容` : data.message);
+    return data;
+  });
 }
 
 // 统一保存：把内存里所有草稿一次写盘，不再要求一篇篇点保存。
-async function saveAllArticles(showToast = true) {
-  stashCurrentDraft();
-  if (!state.drafts.size) {
-    if (showToast) toast('没有需要保存的改动。');
-    notifyDirty();
-    return { saved: 0, warnings: [] };
-  }
-  const entries = Array.from(state.drafts.entries());
-  let saved = 0;
-  const warnings = [];
-  for (const [articlePath, content] of entries) {
-    const data = await api('/api/save', { method: 'POST', body: JSON.stringify({ path: articlePath, content }) });
-    if (Array.isArray(data.warnings)) {
-      data.warnings.forEach((item) => warnings.push(Object.assign({ article: articlePath }, item)));
+function saveAllArticles(showToast = true) {
+  return enqueueSave(async () => {
+    stashCurrentDraft();
+    const paths = [...state.drafts.keys()];
+    let saved = 0;
+    const warnings = [];
+    try {
+      for (const articlePath of paths) {
+        if (articlePath === state.currentPath) stashCurrentDraft();
+        const content = state.drafts.get(articlePath);
+        if (content === undefined) continue;
+        const data = await writeDraft(articlePath, content);
+        saved += 1;
+        if (Array.isArray(data.warnings)) {
+          data.warnings.forEach((item) => warnings.push({ article: articlePath, ...item }));
+        }
+      }
+    } finally {
+      notifyDirty();
+      if (saved) reportSaved(state.currentPath, saved);
     }
-    state.drafts.delete(articlePath);
-    // 每一篇都清本地草稿，不然下次切回来会拿旧草稿「复活」已经落盘的内容
-    removeDraft(articlePath);
-    if (articlePath === state.currentPath) state.content = content;
-    saved += 1;
-  }
-  if (state.currentPath) setDirty(editor.value !== state.content);
-  else notifyDirty();
-  await loadArticles();
-  if (window.parent !== window) window.parent.postMessage({ type: 'studio-saved', path: state.currentPath || '', saved: saved }, location.origin);
-  toast(warnings.length ? `已保存 ${saved} 篇；发现 ${warnings.length} 项可能的敏感内容` : `已保存 ${saved} 篇。`);
-  return { saved: saved, warnings: warnings };
+    if (showToast) {
+      const message = saved ? `已保存 ${saved} 篇。` : '没有需要保存的改动。';
+      toast(warnings.length ? `已保存 ${saved} 篇；发现 ${warnings.length} 项可能的敏感内容` : message);
+    }
+    return { saved, warnings };
+  });
 }
 
 function openRenameDialog() {
@@ -931,13 +1017,21 @@ async function updateArticleMetadata(event) {
 
 async function renameArticle(event) {
   event.preventDefault();
-  if (!state.currentPath) return;
+  const path = state.currentPath;
+  if (!path) return;
   try {
     if (state.dirty) await saveArticle(false);
+    if (state.currentPath !== path || stashCurrentDraft()) return toast('文章已切换或出现新修改，请保存后重新打开重命名。', true);
     const data = await api('/api/rename', {
       method: 'POST',
-      body: JSON.stringify({ path: state.currentPath, fileName: $('#renameFileName').value }),
+      body: JSON.stringify({ path, fileName: $('#renameFileName').value }),
     });
+    discardDraft(path, true);
+    if (state.currentPath !== path) {
+      $('#renameDialog').close();
+      await loadArticles();
+      return toast(data.message);
+    }
     state.currentPath = data.path;
     state.content = data.content;
     editor.value = data.content;
@@ -954,6 +1048,7 @@ async function renameArticle(event) {
 
 async function deleteArticle() {
   if (!state.currentPath || state.publishing) return;
+  if (state.savingDraft) return toast('正在保存文章，请保存完成后再删除。', true);
   const path = state.currentPath;
   const title = titleFromContent(editor.value, path);
   if (state.dirty && !confirm('当前文章有未保存修改，删除后这些修改也会丢失。确定继续吗？')) return;
@@ -965,14 +1060,13 @@ async function deleteArticle() {
       method: 'POST',
       body: JSON.stringify({ path }),
     });
-    removeDraft(path);
+    discardDraft(path, true);
     clearAutoSaveTimer();
     // 通知管理中心母页面：文章没了，回到列表并刷新。Round 45
     if (window.parent && window.parent !== window) {
       try { window.parent.postMessage({ type: 'rock-studio:article-deleted', path: path }, '*'); } catch (error) { /* 跨域时忽略 */ }
     }
     state.currentPath = '';
-  state.editorPath = '';
     state.content = '';
     state.dirty = false;
     state.dirtySince = null;
@@ -1044,45 +1138,44 @@ function refreshEditorState() {
   // 只取一次全文：CodeMirror 下每次 editor.value 都是 doc.toString()，
   // 大文档里调三次会明显掉帧。
   const value = editor.value;
-  const dirty = value !== state.content;
   scheduleArticleOutline();
   renderPreview({ value });
   updateCursor();
-  setDirty(dirty);
-  if (dirty) storeDraftSoon(value);
+  setDirty(stashCurrentDraft(value));
 }
 
 let outlineTimer;
-let outlineEntries = [];
+const outlineEntries = [];
 let outlineActiveButton = null;
 let outlineScrollFrame;
 function syncArticleOutline() {
   const nav = $('#articleOutline');
   const container = editorMode === 'wysiwyg' ? ($('#richEditor .cm-scroller') || $('#richEditor')) : sourceEditor;
   if (!nav || !container || !outlineEntries.length) return;
-  const bounds = container.getBoundingClientRect();
   const threshold = Math.min(180, container.clientHeight * .24);
-  let current = outlineEntries[0];
-  outlineEntries.forEach((entry) => {
-    let top;
-    if (editorMode === 'wysiwyg' && richEditor && richEditor.lineBlockAt) {
-      // Round 70: 所见即所得模式改用 CodeMirror 行块坐标。旧实现走 sourceEditor.value，
-      // 但 wysiwyg 下 textarea 不保证同步（常为空），导致高亮永远停在大纲最后一条。
-      const block = richEditor.lineBlockAt(Math.min(entry.offset, richEditor.state.doc.length));
-      top = block.top - richEditor.scrollDOM.scrollTop;
-    } else {
-      top = sourceEditor.value.slice(0, entry.offset).split('\n').length * parseFloat(getComputedStyle(sourceEditor).lineHeight) - container.scrollTop;
-    }
-    if (top <= threshold) current = entry;
-  });
-  if (container.scrollHeight > container.clientHeight + 8 && container.scrollTop + container.clientHeight >= container.scrollHeight - 8) current = outlineEntries.at(-1);
+  const cm = editorMode === 'wysiwyg' && richEditor;
+  const lineHeight = cm ? 0 : parseFloat(getComputedStyle(sourceEditor).lineHeight);
+  const scrollTop = container.scrollTop;
+  let first = 0;
+  let end = outlineEntries.length;
+  while (first < end) {
+    const mid = (first + end) >>> 1;
+    const entry = outlineEntries[mid];
+    const top = cm
+      ? cm.lineBlockAt(Math.min(entry.offset, cm.state.doc.length)).top
+      : (entry.line + 1) * lineHeight;
+    if (top <= scrollTop + threshold) first = mid + 1;
+    else end = mid;
+  }
+  const atEnd = container.scrollHeight > container.clientHeight + 8
+    && scrollTop + container.clientHeight >= container.scrollHeight - 8;
+  const current = atEnd ? outlineEntries.at(-1) : outlineEntries[Math.max(0, first - 1)];
   if (outlineActiveButton === current.button) return;
-  outlineEntries.forEach(({ button }) => {
-    button.classList.toggle('outline-current', button === current.button);
-    if (button === current.button) button.setAttribute('aria-current', 'location');
-    else button.removeAttribute('aria-current');
-  });
+  outlineActiveButton?.classList.remove('outline-current');
+  outlineActiveButton?.removeAttribute('aria-current');
   outlineActiveButton = current.button;
+  current.button.classList.add('outline-current');
+  current.button.setAttribute('aria-current', 'location');
   const itemBounds = current.button.getBoundingClientRect(), panelBounds = nav.getBoundingClientRect();
   if (itemBounds.top < panelBounds.top + 16 || itemBounds.bottom > panelBounds.bottom - 16) {
     nav.scrollTop += itemBounds.top - panelBounds.top - nav.clientHeight / 2;
@@ -1171,7 +1264,8 @@ function scheduleArticleOutline() {
  * 从 Markdown 正文里解析标题，返回 { level, title, offset }。
  * CodeMirror 与源码模式共用这一套逻辑。
  */
-function parseMarkdownHeadings(body, baseOffset, out) {
+function parseMarkdownHeadings(body, baseOffset, baseLine, scanFrontMatter) {
+  const out = [];
   let offset = baseOffset;
   let fence = null;
   const lines = String(body || '').split('\n');
@@ -1180,7 +1274,7 @@ function parseMarkdownHeadings(body, baseOffset, out) {
      属性区里的 `sticky: 2` 下一行正好是 `---`，会被 setext 规则误判成二级标题，
      于是大纲第一条变成 "sticky: 2"。这里先把开头那一段整块排除掉。 */
   let fmSkip = -1;
-  for (let i = 0; i < Math.min(lines.length, 5); i += 1) {
+  for (let i = 0; scanFrontMatter && i < Math.min(lines.length, 5); i += 1) {
     const probe = lines[i].trim();
     if (!probe) continue;
     if (probe === '---' || probe === '---yaml') {
@@ -1208,76 +1302,74 @@ function parseMarkdownHeadings(body, baseOffset, out) {
     } else if (!fence) {
       const atx = line.match(/^ {0,3}(#{1,6})(?:[ \t]+|$)(.*)/);
       const setext = line.trim() && lines[index + 1]?.match(/^ {0,3}(=+|-+)\s*$/);
-      if (atx) out.push({ level: atx[1].length, title: atx[2].replace(/[ \t]+#+\s*$/, ''), offset });
-      else if (setext) out.push({ level: setext[1][0] === '=' ? 1 : 2, title: line.trim(), offset });
+      if (atx) out.push({ level: atx[1].length, title: atx[2].replace(/[ \t]+#+\s*$/, ''), offset, line: baseLine + index });
+      else if (setext) out.push({ level: setext[1][0] === '=' ? 1 : 2, title: line.trim(), offset, line: baseLine + index });
     }
     offset += line.length + 1;
   });
   return out;
 }
 
+function jumpToOutlineEntry(entry) {
+  if (editorMode === 'wysiwyg' && richEditor) {
+    // 把标题滚到编辑器顶部，避免该标题仍在屏幕底部时高亮停在上一项。
+    const position = Math.min(entry.offset, richEditor.state.doc.length);
+    richEditor.dispatch({ selection: { anchor: position } });
+    const block = richEditor.lineBlockAt(position);
+    richEditor.scrollDOM.scrollTop = Math.max(0, block.top - 8);
+    richEditor.focus();
+    syncArticleOutline();
+    return;
+  }
+  sourceEditor.focus();
+  sourceEditor.setSelectionRange(entry.offset, entry.offset);
+  sourceEditor.scrollTop = Math.max(0, entry.line * parseFloat(getComputedStyle(sourceEditor).lineHeight) - 40);
+  updateCursor();
+}
+
 function renderArticleOutline() {
   const nav = $('#articleOutline');
   if (!nav) return;
-  let headings;
-  if (editorMode === 'wysiwyg') {
-    // CodeMirror 里标题不是 DOM 元素，直接从文本解析，点击时按行定位
-    headings = [];
-    const parts = splitEditorDocument(richEditor ? richEditor.getMarkdown() : sourceEditor.value);
-    parseMarkdownHeadings(parts.body, parts.frontMatter.length, headings);
-  } else {
-    headings = [];
-    const parts = splitEditorDocument(sourceEditor.value);
-    let offset = parts.frontMatter.length, fence = null;
-    const lines = parts.body.split('\n');
-    lines.forEach((line, index) => {
-      const marker = line.match(/^ {0,3}(`{3,}|~{3,})/);
-      if (marker) {
-        if (!fence) fence = marker[1];
-        else if (marker[1][0] === fence[0] && marker[1].length >= fence.length && /^\s*$/.test(line.slice(marker[0].length))) fence = null;
-      } else if (!fence) {
-        const atx = line.match(/^ {0,3}(#{1,6})(?:[ \t]+|$)(.*)/);
-        const setext = line.trim() && lines[index + 1]?.match(/^ {0,3}(=+|-+)\s*$/);
-        if (atx) headings.push({ level: atx[1].length, title: atx[2].replace(/[ \t]+#+\s*$/, ''), offset });
-        else if (setext) headings.push({ level: setext[1][0] === '=' ? 1 : 2, title: line.trim(), offset });
-      }
-      offset += line.length + 1;
-    });
-  }
-  const scroll = nav.scrollTop;
-  outlineEntries = [];
-  outlineActiveButton = null;
-  nav.replaceChildren();
-  if (!headings.length) {
-    const empty = document.createElement('p'); empty.className = 'outline-empty'; empty.textContent = '添加标题后显示大纲'; nav.append(empty);
-  }
-  headings.forEach((heading) => {
-    const button = document.createElement('button'); button.type = 'button'; button.className = 'outline-item';
-    button.style.setProperty('--outline-depth', heading.level - 1);
-    button.textContent = heading.title.trim() || '未命名标题';
-    button.title = `H${heading.level} · ${button.textContent}`;
-    button.addEventListener('click', () => {
-      if (editorMode === 'wysiwyg' && richEditor) {
-        // Round 70b: scrollIntoView:true 是「最小滚动」，标题只滚到底部边缘，
-        // 大纲高亮反而停在上一条。这里直接滚到标题行顶部，并立即同步高亮。
-        const position = Math.min(heading.offset + 0, richEditor.state.doc.length);
-        richEditor.dispatch({ selection: { anchor: position } });
-        const block = richEditor.lineBlockAt(position);
-        richEditor.scrollDOM.scrollTop = Math.max(0, block.top - 8);
-        richEditor.focus();
-        syncArticleOutline();
-        return;
-      }
-      sourceEditor.focus();
-      sourceEditor.setSelectionRange(heading.offset, heading.offset);
-      const line = sourceEditor.value.slice(0, heading.offset).split('\n').length - 1;
-      sourceEditor.scrollTop = Math.max(0, line * parseFloat(getComputedStyle(sourceEditor).lineHeight) - 40);
-      updateCursor();
-    });
-    nav.append(button);
-    outlineEntries.push({ ...heading, button });
+  const wysiwyg = editorMode === 'wysiwyg';
+  const parts = splitEditorDocument(wysiwyg && richEditor ? richEditor.getMarkdown() : sourceEditor.value);
+  const headings = parseMarkdownHeadings(
+    parts.body, parts.frontMatter.length, parts.frontMatter.split('\n').length - 1, wysiwyg,
+  );
+  const empty = nav.querySelector('.outline-empty');
+  if (headings.length && empty) empty.remove();
+
+  headings.forEach((heading, index) => {
+    let entry = outlineEntries[index];
+    if (!entry) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'outline-item';
+      const newEntry = { button };
+      button.addEventListener('click', () => jumpToOutlineEntry(newEntry));
+      outlineEntries.push(newEntry);
+      nav.append(button);
+      entry = newEntry;
+    }
+    const title = heading.title.trim() || '未命名标题';
+    if (entry.title !== title) entry.button.textContent = title;
+    if (entry.level !== heading.level) entry.button.style.setProperty('--outline-depth', heading.level - 1);
+    if (entry.title !== title || entry.level !== heading.level) entry.button.title = `H${heading.level} · ${title}`;
+    entry.title = title;
+    entry.level = heading.level;
+    entry.offset = heading.offset;
+    entry.line = heading.line;
   });
-  nav.scrollTop = scroll;
+
+  for (const entry of outlineEntries.splice(headings.length)) {
+    if (outlineActiveButton === entry.button) outlineActiveButton = null;
+    entry.button.remove();
+  }
+  if (!headings.length && !empty) {
+    const message = document.createElement('p');
+    message.className = 'outline-empty';
+    message.textContent = '添加标题后显示大纲';
+    nav.append(message);
+  }
   syncArticleOutline();
 }
 
@@ -1413,20 +1505,28 @@ async function fileToDataUrl(file) {
   });
 }
 
-async function uploadImageFile(file) {
-  if (!state.currentPath) throw new Error('请先创建或选择文章。');
+async function uploadImageFile(file, articlePath) {
   return api('/api/image', {
     method: 'POST',
-    body: JSON.stringify({ articlePath: state.currentPath, name: file.name, mime: file.type, data: await fileToDataUrl(file) }),
+    body: JSON.stringify({ articlePath, name: file.name, mime: file.type, data: await fileToDataUrl(file) }),
   });
 }
 
+function canInsertUploadedImage(articlePath) {
+  if (state.currentPath === articlePath) return true;
+  toast('图片已上传到原文章目录。请在原文章中插入。');
+  return false;
+}
+
 async function insertImages(files) {
-  if (!state.currentPath) return toast('请先创建或选择文章。', true);
+  const articlePath = state.currentPath;
+  if (!articlePath) return toast('请先创建或选择文章。', true);
   for (const file of [...files].filter((item) => item.type.startsWith('image/'))) {
+    if (state.currentPath !== articlePath) break;
     try {
       toast(`正在保存图片：${file.name}`);
-      const data = await uploadImageFile(file);
+      const data = await uploadImageFile(file, articlePath);
+      if (!canInsertUploadedImage(articlePath)) break;
       const alt = file.name.replace(/\.[^.]+$/, '');
       const markdown = `![${alt}](${data.markdownPath})`;
       applyUndoableEdit(editor.selectionStart, editor.selectionEnd, markdown, editor.selectionStart + markdown.length);
@@ -1456,7 +1556,7 @@ function showWarnings(warnings) {
 
 async function openPublishDialog() {
   try {
-    const result = await saveAllArticles(false);
+    const result = await saveBeforePublish();
     $('#confirmPublish').disabled = false;
     const blocked = showWarnings(result.warnings);
     $('#commitMessage').value = 'docs(article): 更新保存后的文章';
@@ -1466,6 +1566,13 @@ async function openPublishDialog() {
     $('#confirmPublish').textContent = '开始上传';
     $('#publishDialog').showModal();
   } catch (error) { toast(error.message, true); }
+}
+
+async function saveBeforePublish() {
+  const result = await saveAllArticles(false);
+  stashCurrentDraft();
+  if (state.drafts.size) throw new Error('保存期间有新的修改，请检查后再次上线。');
+  return result;
 }
 
 async function publishArticle(event) {
@@ -1714,14 +1821,16 @@ function initializeRichEditor() {
 
   // 图片插入：把上传结果写进光标位置
   function insertImagesIntoCodeMirror(view, files) {
-    if (!state_currentPath()) {
+    const articlePath = state.currentPath;
+    if (!articlePath) {
       toast('请先创建或选择文章。', true);
       return;
     }
     [...files].forEach(async (file) => {
       try {
         toast(`正在保存图片：${file.name}`);
-        const data = await uploadImageFile(file);
+        const data = await uploadImageFile(file, articlePath);
+        if (!canInsertUploadedImage(articlePath)) return;
         const alt = file.name.replace(/\.[^.]+$/, '');
         const snippet = `![${alt}](${data.markdownPath})`;
         const { from, to } = view.state.selection.main;
@@ -1736,9 +1845,6 @@ function initializeRichEditor() {
     });
   }
 
-  function state_currentPath() {
-    return state.currentPath;
-  }
 }
 
 // Observe rendered headings as well as editor change callbacks: toolbar changes,
@@ -1788,7 +1894,11 @@ function switchEditorMode(mode) {
     bindSplitSync();
     richEditor.focus();
   }
-  document.querySelectorAll('.view-tab').forEach((item) => item.classList.toggle('active', item.dataset.view === mode));
+  document.querySelectorAll('.view-tab').forEach((item) => {
+    const active = item.dataset.view === mode;
+    item.classList.toggle('active', active);
+    item.setAttribute('aria-pressed', String(active));
+  });
   syncSwapButton();
   refreshEditorState();
 }
@@ -1837,9 +1947,12 @@ function bindSplitSync() {
 }
 
 async function openArticleFromParent(path) {
-  if (state.currentPath === path) return;
-  if (!state.articles.some((item) => item.path === path)) await loadArticles();
-  await selectArticle(path);
+  if (state.currentPath === path) {
+    state.openingArticle = null;
+    return;
+  }
+  const opened = await selectArticle(path);
+  if (opened && !state.articles.some((item) => item.path === path)) await loadArticles();
 }
 
 async function init() {
@@ -1857,9 +1970,9 @@ async function init() {
       }
       if (data.type === 'studio-flush') {
         // 管理中心准备点「上线」：先落盘，再回话，避免把还没写进文件的内容漏掉。
-        saveAllArticles(false)
-          .then((result) => window.parent.postMessage({ type: 'studio-flushed', ok: true, saved: result.saved }, location.origin))
-          .catch((error) => window.parent.postMessage({ type: 'studio-flushed', ok: false, message: error.message }, location.origin));
+        saveBeforePublish()
+          .then((result) => window.parent.postMessage({ type: 'studio-flushed', requestId: data.requestId, ok: true, saved: result.saved }, location.origin))
+          .catch((error) => window.parent.postMessage({ type: 'studio-flushed', requestId: data.requestId, ok: false, message: error.message }, location.origin));
       }
       if (data.type === 'studio-publish') openPublishDialog();
       if (data.type === 'studio-open' && data.path) {
@@ -1869,7 +1982,7 @@ async function init() {
   }
   let openedDeepLink = false;
   try {
-    const config = await (window.__configPromise || api('/api/config'));
+    const config = (await window.__configPromise) || await api('/api/config');
     window.__configPromise = null;
     state.authMode = config.authMode || 'local';
     state.token = config.token || '';
@@ -2224,6 +2337,7 @@ window.addEventListener('resize', () => {
   }
 });
 $('#imageInput').addEventListener('change', (event) => { insertImages(event.target.files); event.target.value = ''; });
+$('#pickImage')?.addEventListener('click', () => $('#imageInput').click());
 $('#searchInput').addEventListener('input', () => { syncSearchClear(); renderList(); });
 
 function syncSearchClear() {
@@ -2289,6 +2403,7 @@ $('#cancelRename').addEventListener('click', () => $('#renameDialog').close());
 $('#publishForm').addEventListener('submit', publishArticle);
 $('#cancelPublish').addEventListener('click', () => $('#publishDialog').close());
 $('#settingsButton').addEventListener('click', openSettingsDialog);
+$('#embeddedSettingsButton')?.addEventListener('click', openSettingsDialog);
 $('#settingsForm').addEventListener('submit', saveSettings);
 $('#cancelSettings').addEventListener('click', () => $('#settingsDialog').close());
 $('#loginForm').addEventListener('submit', login);
@@ -2314,7 +2429,11 @@ $('#closeMarkdownHelp').addEventListener('click', () => $('#markdownHelpDialog')
 $('#mobileMenuButton').addEventListener('click', () => document.body.classList.contains('article-panel-open') ? closeArticlePanel() : openArticlePanel());
 $('#panelBackdrop').addEventListener('click', closeArticlePanel);
 $('#closePanelButton').addEventListener('click', closeArticlePanel);
-window.addEventListener('beforeunload', (event) => { if (state.dirty || state.drafts.size) { event.preventDefault(); event.returnValue = ''; } });
+window.addEventListener('beforeunload', (event) => { if (draftCount()) { event.preventDefault(); event.returnValue = ''; } });
+window.addEventListener('pagehide', () => {
+  stashCurrentDraft();
+  flushPendingDraft();
+});
 try {
   initializeRichEditor();
   watchArticleHeadings();
@@ -2347,22 +2466,42 @@ try {
   }
 
   if (toggle) {
+    const narrow = matchMedia('(max-width: 1100px)');
     let stored = null;
     try {
       stored = localStorage.getItem(KEY);
     } catch (error) {
       stored = null;
     }
-    applyOutline(stored === '1');
+    function syncOutline() {
+      applyOutline(stored === '1');
+      if (narrow.matches) syncMobileOutline(document.body.classList.contains('outline-mobile-open'));
+    }
+    function syncMobileOutline(open) {
+      toggle.classList.toggle('is-on', open);
+      toggle.setAttribute('aria-pressed', String(open));
+    }
+    syncOutline();
+    narrow.addEventListener('change', syncOutline);
 
     toggle.addEventListener('click', function () {
+      if (narrow.matches) {
+        syncMobileOutline(document.body.classList.toggle('outline-mobile-open'));
+        return;
+      }
       const hidden = !document.body.classList.contains('outline-hidden');
+      stored = hidden ? '1' : '0';
       applyOutline(hidden);
       try {
         localStorage.setItem(KEY, hidden ? '1' : '0');
       } catch (error) {
         /* 隐私模式下写不进去也不影响本次会话 */
       }
+    });
+    $('#articleOutline')?.addEventListener('click', (event) => {
+      if (!narrow.matches || !event.target.closest('.outline-item')) return;
+      document.body.classList.remove('outline-mobile-open');
+      syncMobileOutline(false);
     });
   }
 
