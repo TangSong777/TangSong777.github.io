@@ -41,7 +41,7 @@
 .siyuan-tree-subtitle { color: var(--sy-muted); font-size: 12px; margin: 8px 0 0 44px; }
 
 .siyuan-tree-search {
-  background: white;
+  background: var(--hanlin-paper);
   border: 1px solid var(--sy-line);
   border-radius: 9px;
   box-sizing: border-box;
@@ -135,16 +135,11 @@ body.siyuan-tree-open { overflow: hidden !important; }
 
 /* 学习笔记索引与文档引用 */
 .siyuan-hero {
-  /* 原来写的是 var(--amber) 140%：琥珀色落在渐变终点之外，只有最角落沾到一点，
-     绿→琥珀的过渡被压成一条硬边，看着像右下角有块黄褐色污渍。
-     收进 100% 并换成低饱和的暖沙色，过渡才连续。 */
-  /* 卡片底色只用绿系；暖色改成右上角一层很淡的琥珀光，
-     和博客首页 hero 是同一套语言，不会在角落里堆出一块沙色。 */
   background:
-    radial-gradient(circle at 92% 6%, rgba(217, 131, 36, .24), transparent 46%),
-    linear-gradient(135deg, var(--green-deep) 0%, var(--green) 46%, var(--green-raw) 100%);
+    radial-gradient(circle at 92% 6%, rgb(var(--hanlin-overlay-rgb) / .18), transparent 46%),
+    linear-gradient(135deg, var(--hanlin-accent-deep) 0%, var(--hanlin-accent-ink) 100%);
   border-radius: 20px;
-  color: white;
+  color: var(--hanlin-paper);
   margin: 0 0 34px;
   overflow: hidden;
   padding: 44px;
@@ -160,13 +155,20 @@ body.siyuan-tree-open { overflow: hidden !important; }
   top: -90px;
   width: 220px;
 }
-.siyuan-hero-kicker { font-size: 12px; font-weight: 700; letter-spacing: .16em; opacity: .76; text-transform: uppercase; }
-.siyuan-hero h1 { border: 0 !important; color: white; font-size: 36px; margin: 12px 0 14px !important; }
-.siyuan-hero p { font-size: 16px; line-height: 1.8; margin: 0; max-width: 620px; opacity: .88; }
+.siyuan-hero-kicker { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+body.siyuan-mode .post-body .siyuan-hero h1 {
+  border: 0;
+  color: inherit;
+  font-size: 36px;
+  margin: 12px 0 14px;
+  padding: 0;
+}
+body.siyuan-mode .post-body .siyuan-hero h1::before { display: none; }
+body.siyuan-mode .post-body .siyuan-hero p { font-size: 16px; line-height: 1.8; margin: 0; max-width: 620px; }
 .siyuan-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .siyuan-stat { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.16); border-radius: 10px; padding: 10px 14px; }
 .siyuan-stat strong { display: block; font-size: 20px; }
-.siyuan-stat span { font-size: 11px; opacity: .72; }
+.siyuan-stat span { font-size: 11px; }
 .siyuan-home-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 24px 0 36px; }
 .siyuan-home-card { background: var(--paper); border: 1px solid var(--sy-line); border-radius: 14px; color: var(--sy-ink) !important; padding: 20px; text-decoration: none !important; transition: transform .18s ease, box-shadow .18s ease; }
 .siyuan-home-card:hover { box-shadow: var(--sy-shadow); transform: translateY(-3px); }
@@ -203,7 +205,7 @@ body.siyuan-tree-open { overflow: hidden !important; }
 
 @media (max-width: 600px) {
   .siyuan-hero { border-radius: 14px; padding: 30px 24px; }
-  .siyuan-hero h1 { font-size: 29px; }
+  body.siyuan-mode .post-body .siyuan-hero h1 { font-size: 29px; }
   .siyuan-home-grid { grid-template-columns: 1fr; }
 }
 
@@ -259,12 +261,14 @@ body.siyuan-mode {
   --nv2-text: var(--hanlin-ink-soft);
   --nv2-muted: var(--hanlin-muted);
   --nv2-line: var(--hanlin-edge);
-  /* 卡片用不透明白：页面底色带纸张竖线，半透明卡片会把线透出来 */
-  --nv2-card: #fff;
+  --nv2-card: var(--hanlin-paper);
   --nv2-radius: 8px;
-  --nv2-shadow: 0 3px 8px 6px rgba(7, 17, 27, .03);
+  --nv2-shadow: 0 3px 8px 6px rgb(var(--hanlin-overlay-rgb) / .04);
   --nv2-accent: var(--green);
   padding-top: var(--nv2-nav-h);
+  background:
+    radial-gradient(circle at 90% 8%, var(--hanlin-header), transparent 28rem),
+    linear-gradient(180deg, var(--hanlin-paper), var(--hanlin-canvas));
 }
 
 /* 旧页面组件全部退场：NexT 的顶栏、右侧 tab 栏、回顶按钮、阅读进度条、
@@ -284,8 +288,10 @@ body.siyuan-mode .pagination {
 #nv2-nav {
   align-items: center;
   background: var(--hanlin-shell);
+  background: color-mix(in srgb, var(--hanlin-shell) 88%, transparent);
+  backdrop-filter: blur(12px) saturate(1.4);
   border-bottom: 1px solid var(--hanlin-shell-line);
-  box-shadow: inset 0 2px var(--hanlin-outline);
+  box-shadow: inset 0 2px var(--hanlin-outline), 0 8px 24px rgb(var(--hanlin-overlay-rgb) / .05);
   display: flex;
   gap: 10px;
   height: var(--nv2-nav-h);
@@ -327,7 +333,8 @@ body.siyuan-mode .pagination {
   gap: 2px;
   margin-left: auto;
 }
-#nv2-nav .nv2-menu a {
+.siyuan-tree-header .nv2-menu { display: none; }
+:is(#nv2-nav, .siyuan-tree-header) .nv2-menu a {
   border: 1px solid transparent;
   border-radius: var(--hanlin-control-radius);
   color: var(--nv2-muted);
@@ -336,8 +343,8 @@ body.siyuan-mode .pagination {
   transition: background .18s ease, color .18s ease;
   white-space: nowrap;
 }
-#nv2-nav .nv2-menu a:hover { background: var(--hanlin-hover); color: var(--hanlin-accent-ink); }
-#nv2-nav .nv2-menu a.is-active {
+:is(#nv2-nav, .siyuan-tree-header) .nv2-menu a:hover { background: var(--hanlin-hover); color: var(--hanlin-accent-ink); }
+:is(#nv2-nav, .siyuan-tree-header) .nv2-menu a.is-active {
   background: var(--hanlin-selected);
   border-color: var(--hanlin-selected-line);
   box-shadow: inset 0 -2px var(--hanlin-outline);
@@ -384,6 +391,7 @@ body.siyuan-mode .main-inner > #aside-content { grid-column: 2; grid-row: 1; }
 
 body.siyuan-mode .post-block {
   background: var(--nv2-card);
+  border: 1px solid var(--nv2-line);
   border-radius: var(--nv2-radius);
   box-shadow: var(--nv2-shadow);
   box-sizing: border-box;
@@ -469,12 +477,12 @@ body.siyuan-mode .post-body h4 {
   position: relative;
 }
 /* 一级小节：左侧竖条（对标参考站 h2 的装饰） */
-body.siyuan-mode .post-body h1 {
+body.siyuan-mode .post-body :is(h1:not([data-reading-level]), [data-reading-level="1"]) {
   font-size: 24px;
   margin: 40px 0 16px;
   padding-left: 26px;
 }
-body.siyuan-mode .post-body h1::before {
+body.siyuan-mode .post-body :is(h1:not([data-reading-level]), [data-reading-level="1"])::before {
   background: var(--nv2-accent);
   border-radius: 2px;
   content: "";
@@ -485,12 +493,12 @@ body.siyuan-mode .post-body h1::before {
   width: 4px;
 }
 /* 二级小节：小方块 */
-body.siyuan-mode .post-body h2 {
+body.siyuan-mode .post-body :is(h2:not([data-reading-level]), [data-reading-level="2"]) {
   font-size: 19px;
   margin: 30px 0 12px;
   padding-left: 20px;
 }
-body.siyuan-mode .post-body h2::before {
+body.siyuan-mode .post-body :is(h2:not([data-reading-level]), [data-reading-level="2"])::before {
   background: var(--nv2-accent);
   border-radius: 2px;
   content: "";
@@ -500,8 +508,11 @@ body.siyuan-mode .post-body h2::before {
   top: .55em;
   width: 9px;
 }
-body.siyuan-mode .post-body h3 { font-size: 17px; margin: 24px 0 10px; }
-body.siyuan-mode .post-body h4 { font-size: 16px; margin: 20px 0 8px; }
+body.siyuan-mode .post-body :is(h3:not([data-reading-level]), [data-reading-level="3"]) { font-size: 17px; margin: 24px 0 10px; }
+body.siyuan-mode .post-body :is(h4:not([data-reading-level]), [data-reading-level="4"]) { font-size: 16px; margin: 20px 0 8px; }
+body.siyuan-mode .post-body h2[data-reading-level]:not([data-reading-level="1"], [data-reading-level="2"]) { padding-left: 0; }
+body.siyuan-mode .post-body h2[data-reading-level]:not([data-reading-level="1"], [data-reading-level="2"])::before { display: none; }
+body.siyuan-mode .source-heading-anchor { scroll-margin-top: 76px; }
 
 body.siyuan-mode .post-body blockquote {
   background: var(--green-wash);
@@ -593,6 +604,7 @@ body.siyuan-mode #aside-content {
 }
 body.siyuan-mode .nv2-card {
   background: var(--nv2-card);
+  border: 1px solid var(--nv2-line);
   border-radius: var(--nv2-radius);
   box-shadow: var(--nv2-shadow);
   box-sizing: border-box;
@@ -919,11 +931,13 @@ body.siyuan-mode .siyuan-tree-overlay.is-open { opacity: 1; pointer-events: auto
   body.siyuan-mode .post-header .nv2-meta-sep { display: none; }
   body.siyuan-mode .post-header .nv2-meta { gap: 0 14px; }
   #nv2-nav .nv2-menu { display: none; }
+  .siyuan-tree-header .nv2-menu { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 14px; }
+  .siyuan-tree-header .nv2-menu a { min-height: 44px; padding-inline: 10px; }
   body.siyuan-mode { --nv2-nav-h: 54px; }
   body.siyuan-mode .main-inner { padding-top: 20px !important; }
   body.siyuan-mode .post-block { border-radius: 0; padding: 26px 18px !important; }
   body.siyuan-mode .post-title { font-size: 24px; }
-  body.siyuan-mode .post-body h1 { font-size: 21px; }
+  body.siyuan-mode .post-body :is(h1:not([data-reading-level]), [data-reading-level="1"]) { font-size: 21px; }
 }
 
 /* ── 15. 宽表的横向滚动提示 ───────────────────────────────────────────
@@ -1095,50 +1109,6 @@ body.siyuan-mode .siyuan-references h2::before,
 body.siyuan-mode .siyuan-references h3::before { display: none; }
 body.siyuan-mode .siyuan-references .headerlink { display: none; }
 
-body.siyuan-mode {
-  --nv2-nav-h: 58px;
-  --nv2-ink: var(--hanlin-ink);
-  --nv2-text: var(--hanlin-ink-soft);
-  --nv2-muted: var(--hanlin-muted);
-  --nv2-line: var(--hanlin-edge);
-  --nv2-radius: 12px;
-  --nv2-shadow: none;
-}
-
-body.siyuan-mode .main-inner { padding-top: 26px !important; }
-body.siyuan-mode .post-block { border: 1px solid var(--nv2-line); border-radius: 16px; box-shadow: none; }
-body.siyuan-mode .siyuan-hero {
-  background: var(--reading-tint);
-  border: 0;
-  border-radius: 12px;
-  box-shadow: none;
-  color: var(--nv2-text);
-  padding: clamp(18px, 3vw, 34px);
-}
-body.siyuan-mode .siyuan-hero::before, body.siyuan-mode .siyuan-hero::after { display: none; }
-body.siyuan-mode .siyuan-hero h1 { color: var(--reading-deep); }
-body.siyuan-mode .siyuan-hero p { color: var(--nv2-text); }
-body.siyuan-mode .siyuan-stat { background: var(--hanlin-paper); border: 1px solid var(--hanlin-edge); border-radius: 8px; box-shadow: none; }
-body.siyuan-mode .siyuan-stat strong { color: var(--reading-accent); }
-body.siyuan-mode .siyuan-stat span { color: var(--nv2-muted); }
-body.siyuan-mode .nv2-card { border: 1px solid var(--nv2-line); box-shadow: none; }
-body.siyuan-mode .nv2-avatar { border-radius: 16px; }
-body.siyuan-mode .nt-row.is-current { background: var(--hanlin-selected); }
-body.siyuan-mode .nv2-copyright { background: var(--reading-tint); border-radius: 8px; }
-body.siyuan-mode .nv2-card-head { color: var(--reading-deep); }
-.source-heading-anchor { scroll-margin-top: 76px; }
-
-@media (max-width: 768px) {
-  #nv2-nav { gap: 6px; padding-inline: 10px; }
-  #nv2-nav .nv2-brand { font-size: 15px; gap: 6px; white-space: nowrap; }
-  #nv2-nav .nv2-toggle { flex: none; }
-  #nv2-nav .nv2-menu { display: flex; }
-  #nv2-nav .nv2-menu a { font-size: 13px; padding: 8px; }
-  body.siyuan-mode .main-inner { padding-top: 14px !important; }
-}
-@media (max-width: 350px) {
-  #nv2-nav .nv2-menu a { padding-inline: 5px; }
-}
 body.siyuan-mode .siyuan-references ul {
   list-style: none;
   margin: 2px 0 0;
@@ -1238,4 +1208,17 @@ body.siyuan-mode .nv2-children-tag {
 }
 @media (max-width: 767px) {
   body.siyuan-mode .nv2-children-list { grid-template-columns: 1fr; }
+}
+
+/* 文档切换沿用旧版的淡入淡出，限于加载这份样式的笔记页面。 */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: notes-leave .18s ease both; }
+::view-transition-new(root) { animation: notes-enter .18s ease both; }
+@keyframes notes-leave { to { opacity: 0; } }
+@keyframes notes-enter { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+@media print {
+  body.siyuan-mode .post-body [data-reading-level]::before { display: none !important; }
 }

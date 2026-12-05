@@ -90,7 +90,7 @@ hexo.extend.filter.register('after_render:html', (html, locals) => {
   const original = (node) => html.slice(node.startIndex, node.endIndex + 1);
   const replace = (node, content) => edits.push([node.startIndex, node.endIndex + 1, content]);
   const tag = (node, name, attributes = '') => {
-    if (node.name === name) return;
+    if (node.name === name && !attributes) return;
     replace(node, original(node)
       .replace(new RegExp('^<' + node.name + '(?=[\\s>])'), '<' + name + attributes)
       .replace(new RegExp('</' + node.name + '>$'), '</' + name + '>'));
@@ -158,10 +158,17 @@ hexo.extend.filter.register('after_render:html', (html, locals) => {
     if (article) {
       const headings = dom.findAll(heading, article.children).filter(node => node.parent !== noteHero);
       const duplicate = headings[0];
+      // On the notebook index, the original heading is the outline's link target.
+      const indexTitle = noteHero && duplicate?.name === 'h1' ? duplicate : null;
+      if (indexTitle) {
+        const heroTitle = dom.findOne(heading, noteHero.children);
+        if (heroTitle) replace(heroTitle, '');
+      }
       const pageTitle = postTitle && dom.textContent(postTitle).trim();
       const duplicateText = duplicate && dom.textContent(duplicate).trim();
       let last = 1;
       for (const node of headings) {
+        if (node === indexTitle) continue;
         if (notes && node === duplicate && node.name === 'h1' && duplicateText && pageTitle?.startsWith(duplicateText)) {
           const anchors = [node, ...dom.findAll(item => Boolean(item.attribs.id), node.children)]
             .filter(item => item.attribs.id)
@@ -175,12 +182,16 @@ hexo.extend.filter.register('after_render:html', (html, locals) => {
           }, toc.children);
           if (entry) {
             const child = dom.getChildren(entry.parent).find(item => item.name === 'ol');
-            replace(entry.parent, child ? dom.getChildren(child).map(original).join('') : '');
+            const chapters = child ? dom.getChildren(child).map(original).join('') : '';
+            replace(entry.parent, chapters.replace(/(class="[^"]*\bnav-level-)([1-6])\b/g,
+              (_, prefix, level) => prefix + Math.max(1, Number(level) - 1)));
           }
           continue;
         }
         const level = Math.min(last + 1, Math.max(2, Number(node.name[1])));
-        tag(node, 'h' + level, ` data-reading-level="${node.name[1]}"`);
+        if (notes || node.name !== 'h' + level) {
+          tag(node, 'h' + level, ` data-reading-level="${node.name[1]}"`);
+        }
         last = level;
       }
     }
