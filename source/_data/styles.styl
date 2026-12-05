@@ -3,71 +3,71 @@
   color-scheme: light;
 
   /* ── 中性 ───────────────────────────────────── */
-  --ink: #20233c;
-  --ink-deep: #1a1c34;
-  --muted: #575d7a;
-  --muted-2: #626887;
-  --line: #dedff0;
-  --line-strong: #adb2d1;
-  --paper: #ffffff;
-  --canvas: #f6f7fc;
-  --canvas-top: #f6f7fc; --canvas-bottom: #e6e9f9;
+  --ink: var(--hanlin-ink);
+  --ink-deep: var(--hanlin-ink-strong);
+  --muted: var(--hanlin-muted);
+  --muted-2: var(--hanlin-muted);
+  --line: var(--hanlin-edge);
+  --line-strong: var(--hanlin-scroll-hover);
+  --paper: var(--hanlin-paper);
+  --canvas: var(--hanlin-canvas);
+  --canvas-top: var(--hanlin-paper); --canvas-bottom: var(--hanlin-canvas);
   /* ── 代码块（与 Article Studio 编辑器一致）── */
-  --code-bg: #edf0fc; --code-fg: #353c67;
-  --surface: #f9f9ff;
-  --surface-hover: #eff1fd;
-  --neutral-soft: #eeeef7;
+  --code-bg: var(--hanlin-surface); --code-fg: var(--hanlin-ink-soft);
+  --surface: var(--hanlin-surface);
+  --surface-hover: var(--hanlin-row-hover);
+  --neutral-soft: var(--hanlin-divider);
 
   /* ── 主色 青 ────────────────────────────────── */
-  --green-raw: #525da6;
-  --green: #4a54a0;
-  --green-deep: #292e5e;
-  --green-dark: #202348;
-  --green-soft: #e9ebfe;
-  --green-line: #d0d5f5;
-  --green-wash: #edf0ff;
+  --green-raw: var(--hanlin-accent);
+  --green: var(--hanlin-accent-ink);
+  --green-deep: var(--hanlin-accent-deep);
+  --green-dark: var(--hanlin-accent-deep);
+  --green-soft: var(--hanlin-selected);
+  --green-line: var(--hanlin-selected-line);
+  --green-wash: var(--hanlin-row-hover);
 
   /* ── 辅助 赭（暖） ──────────────────────────── */
-  --amber: #a56213;
-  --amber-deep: #6c430e;
-  --amber-soft: #fff4dd;
-  --amber-wash: #fff8ef;
+  --amber: var(--hanlin-warning-ink);
+  --amber-deep: var(--hanlin-warning-ink);
+  --amber-soft: var(--hanlin-warning-bg);
+  --amber-wash: var(--hanlin-warning-bg);
   --amber-line: #edc989;
 
   /* ── 辅助 黛蓝（冷） ────────────────────────── */
-  --info: #3f6e8c;
-  --info-soft: #e8f1f6;
-  --info-line: #d2e2ec;
+  --info: var(--hanlin-accent-deep);
+  --info-soft: var(--hanlin-surface);
+  --info-line: var(--hanlin-edge);
 
   /* ── 语义 成功 ──────────────────────────────── */
-  --ok: #4f7c4f;
-  --ok-deep: #15332c;
-  --ok-soft: #dff8ee;
+  --ok: var(--hanlin-success-ink);
+  --ok-deep: var(--hanlin-success-ink);
+  --ok-soft: var(--hanlin-success-bg);
 
   /* ── 语义 危险 ──────────────────────────────── */
-  --bad: #b5473f;
-  --bad-dark: #963a34;
-  --bad-deep: #7c2923;
-  --bad-soft: #fff0ef;
-  --bad-line: #d99994;
+  --bad: var(--hanlin-danger-ink);
+  --bad-dark: var(--hanlin-accent-deep);
+  --bad-deep: var(--hanlin-danger-ink);
+  --bad-soft: var(--hanlin-danger-bg);
+  --bad-line: var(--hanlin-selected-line);
 
   /* ── 反色 ───────────────────────────────────── */
-  --on-accent: #ffffff;
+  --on-accent: var(--hanlin-paper);
 
-  --shadow: 0 18px 50px rgba(28, 64, 55, .10);
+  --shadow: var(--hanlin-shadow);
   --radius: 16px;
 
   /* 岁月史书 / 知识库沿用的别名 */
   /* 撞色：方案 B（青橙）—— 只用于装饰位，正文与背景不变 */
-  --pop-amber: #4a54a0;
-  --pop-amber-deep: #434e92;
-  --pop-amber-soft: #e9ebfe;
-  --pop-amber-line: #bfc6ee;
-  --pop-rose: #5965ca;
-  --pop-rose-deep: #414f9d;
-  --pop-rose-soft: #edefff;
-  --pop-rose-line: #c7ccf1;
-  --pop-coral: #6667b5;
+  --pop-amber: var(--hanlin-accent-ink);
+  --pop-amber-deep: var(--hanlin-accent-deep);
+  --pop-amber-soft: var(--hanlin-header);
+  --pop-amber-line: var(--hanlin-selected-line);
+  --pop-rose: var(--hanlin-outline);
+  --pop-rose-deep: var(--hanlin-accent-ink);
+  --pop-rose-soft: var(--hanlin-selected);
+  --pop-rose-line: var(--hanlin-selected-line);
+  --pop-coral: var(--hanlin-accent);
   --knowledge-accent: var(--green);
 }
 

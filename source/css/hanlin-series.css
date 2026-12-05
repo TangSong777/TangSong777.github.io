@@ -1,27 +1,44 @@
 /* Canonical HanLin web styles. Keep the two service copies byte-for-byte identical. */
 :root {
-  --hanlin-shell: #fffcf9;
-  --hanlin-shell-line: #e2dfdd;
+  --hanlin-canvas: #f4efea;
+  --hanlin-paper: #fffcf9;
+  --hanlin-surface: #fbf6f1;
+  --hanlin-edge: #e2dfdd;
+  --hanlin-divider: #f1efec;
+  --hanlin-field-edge: #8f7c76;
+  --hanlin-window-edge: #a77a72;
+  --hanlin-scroll: #dcccc2;
+  --hanlin-scroll-hover: #ba9f94;
+  --hanlin-ink: #3c3c3c;
+  --hanlin-ink-strong: #292424;
+  --hanlin-ink-soft: #514541;
+  --hanlin-muted: #736460;
+  --hanlin-shell: var(--hanlin-paper);
+  --hanlin-shell-line: var(--hanlin-edge);
   --hanlin-outline: #cf6266;
   --hanlin-accent: #e48887;
   --hanlin-accent-hover: #d58180;
   --hanlin-accent-pressed: #cc7d7c;
+  --hanlin-header: #fae8e6;
   --hanlin-selected: #fceeeb;
   --hanlin-selected-line: #edc7c5;
+  --hanlin-row-hover: #fdf5f2;
   --hanlin-hover: #f9e0de;
+  --hanlin-pressed: #f5d1cf;
   --hanlin-accent-ink: #93444d;
-  --hanlin-action-ink: #292424;
+  --hanlin-accent-deep: #71313a;
+  --hanlin-action-ink: #000000;
+  --hanlin-success-ink: #31604c;
+  --hanlin-success-bg: #edf3ee;
+  --hanlin-warning-ink: #795118;
+  --hanlin-warning-bg: #fbf0df;
+  --hanlin-danger-ink: #b4302a;
+  --hanlin-danger-bg: #f9e6e1;
+  --hanlin-overlay-rgb: 45 34 33;
+  --hanlin-shadow: 0 18px 50px rgb(var(--hanlin-overlay-rgb) / .1);
   --hanlin-control-radius: 7px;
   --hanlin-field-radius: 5px;
-}
-
-.hanlin-dark {
-  --hanlin-shell: #20283a;
-  --hanlin-shell-line: #4f3e4d;
-  --hanlin-selected: #392b36;
-  --hanlin-selected-line: #79515d;
-  --hanlin-hover: #473541;
-  --hanlin-accent-ink: #f09a99;
+  accent-color: var(--hanlin-accent);
 }
 
 @font-face {
@@ -38,7 +55,7 @@
   border: 1.5px solid var(--hanlin-outline);
   border-radius: 8px;
   box-sizing: border-box;
-  color: var(--hanlin-action-ink);
+  color: #292424;
   display: inline-flex;
   flex: none;
   font: 400 var(--hanlin-glyph-size, 21px)/1 "YueHei Wordmark", "Microsoft YaHei UI", sans-serif;

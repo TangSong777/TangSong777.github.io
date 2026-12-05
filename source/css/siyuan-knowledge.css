@@ -1,15 +1,15 @@
 :root {
   --sy-bg: var(--canvas);
-  --canvas-top: #f8fcfb;
-  --canvas-bottom: #edf4f2;
-  --sy-panel: rgba(250, 252, 249, .96);
+  --canvas-top: var(--hanlin-paper);
+  --canvas-bottom: var(--hanlin-canvas);
+  --sy-panel: var(--hanlin-paper);
   --sy-ink: var(--ink);
   --sy-muted: var(--muted);
   --sy-line: var(--line);
-  --sy-accent: var(--green-raw);
+  --sy-accent: var(--hanlin-accent-ink);
   --sy-accent-soft: var(--green-soft);
   --sy-warm: var(--amber-line);
-  --sy-shadow: 0 18px 50px rgba(38, 63, 55, .15);
+  --sy-shadow: var(--hanlin-shadow);
 }
 
 /* NexT reserves 320px on body for its fixed sidebar. Our reading surfaces
@@ -92,7 +92,7 @@ body.blog-post-mode .footer-inner {
 }
 
 body.blog-post-mode .post-block {
-  background: rgba(255, 255, 255, .95);
+  background: var(--hanlin-paper);
   border: 1px solid var(--sy-line);
   border-radius: 20px;
   box-shadow: 0 16px 44px rgba(45, 67, 59, .09);
@@ -163,8 +163,8 @@ body.blog-post-mode .post-body th { background: var(--green-wash); color: var(--
   white-space: nowrap;
 }
 .post-body .table-container tbody tr:nth-child(odd) { background: transparent; }
-.post-body .table-container tbody tr:nth-child(even) { background: rgba(237, 243, 239, .52); }
-.post-body .table-container tbody tr:hover { background: rgba(226, 238, 233, .72); }
+.post-body .table-container tbody tr:nth-child(even) { background: var(--hanlin-surface); }
+.post-body .table-container tbody tr:hover { background: var(--hanlin-row-hover); }
 
 /* NexT wraps every table in .table-container, including the internal table
    used by highlight.js to align the gutter and source code. Undo the regular
@@ -209,7 +209,7 @@ figure.highlight > .table-container tbody tr:hover { background: transparent; }
 body.blog-post-mode .sidebar {
   background:
     radial-gradient(circle at 100% 0, rgba(220, 164, 111, .12), transparent 230px),
-    rgba(248, 251, 248, .98);
+    var(--hanlin-paper);
   border-left: 1px solid var(--sy-line);
   box-shadow: -10px 0 36px rgba(45, 69, 61, .08);
   color: var(--sy-ink);
@@ -298,7 +298,7 @@ body.archive-mode .footer-inner {
 body.archive-mode .sidebar {
   background:
     radial-gradient(circle at 100% 0, rgba(220, 164, 111, .12), transparent 230px),
-    rgba(248, 251, 248, .98);
+    var(--hanlin-paper);
   border-left: 1px solid var(--sy-line);
   box-shadow: -10px 0 36px rgba(45, 69, 61, .08);
   color: var(--sy-ink);
@@ -317,7 +317,7 @@ body.archive-mode .sidebar-toggle { display: none !important; }
 body.archive-mode .main-inner.archive .post-block,
 body.archive-mode .main-inner.tag .post-block,
 body.archive-mode .main-inner.category .post-block {
-  background: rgba(255, 255, 255, .94);
+  background: var(--hanlin-paper);
   border: 1px solid var(--sy-line);
   border-radius: 20px;
   box-shadow: 0 16px 44px rgba(45, 67, 59, .09);
@@ -443,7 +443,7 @@ body.siyuan-mode .post-body blockquote { border-left-color: var(--sy-accent); ba
 body.siyuan-mode .sidebar {
   background:
     radial-gradient(circle at 100% 0, rgba(220, 164, 111, .12), transparent 230px),
-    rgba(248, 251, 248, .98);
+    var(--hanlin-paper);
   border-left: 1px solid var(--sy-line);
   box-shadow: -10px 0 36px rgba(45, 69, 61, .08);
   box-sizing: border-box;
@@ -554,7 +554,7 @@ body.siyuan-mode .post-toc .nav-link:hover {
 body.siyuan-mode .post-toc .nav-link.active,
 body.siyuan-mode .post-toc .active > .nav-link,
 body.siyuan-mode .post-toc .nav-link.siyuan-toc-current {
-  background: linear-gradient(90deg, var(--sy-accent-soft), rgba(226, 238, 233, .35));
+  background: linear-gradient(90deg, var(--sy-accent-soft), var(--hanlin-row-hover));
   box-shadow: inset 3px 0 0 var(--sy-accent);
   color: var(--green-deep);
   font-weight: 700;
@@ -1044,7 +1044,7 @@ body.blog-post-mode .post-nav {
 }
 
 body.blog-post-mode .post-nav-item {
-  background: rgba(255, 255, 255, .94);
+  background: var(--hanlin-paper);
   border: 1px solid var(--sy-line);
   border-radius: 12px;
   overflow: hidden;
@@ -1213,7 +1213,7 @@ body.blog-post-mode .post-toc .nav-link:hover {
 body.blog-post-mode .post-toc .nav-link.active,
 body.blog-post-mode .post-toc .active > .nav-link {
   /* 左边直角、右边圆角 —— 看起来像插了一枚书签，而不是一个圆角气泡 */
-  background: linear-gradient(90deg, var(--green-soft), rgba(230, 239, 238, .26));
+  background: linear-gradient(90deg, var(--green-soft), var(--hanlin-row-hover));
   border-radius: 0 7px 7px 0;
   box-shadow: inset 3px 0 0 var(--green);
   color: var(--green-deep);
@@ -1297,7 +1297,7 @@ body.siyuan-mode .post-toc .nav-link:hover {
 }
 
 body.siyuan-mode .post-toc .nav-link.active {
-  background: linear-gradient(90deg, var(--green-soft), rgba(230, 239, 238, .26));
+  background: linear-gradient(90deg, var(--green-soft), var(--hanlin-row-hover));
   border-radius: 0 7px 7px 0;
   box-shadow: inset 3px 0 0 var(--green);
   color: var(--green-deep);
@@ -1659,18 +1659,18 @@ body.archive-mode .collection-title .collection-header {
    而我们的侧栏是白卡片 —— 实测 computed color 就是 rgb(245,245,245)，名字等于隐形。
    全站统一成墨色与次级墨色，不再按 mode 分别写。 */
 .site-author-name {
-  color: #1c2b2a;
+  color: var(--hanlin-ink);
   font-size: 17px;
   font-weight: 700;
   letter-spacing: .01em;
 }
 
 .site-description {
-  color: #5f7573;
+  color: var(--hanlin-muted);
 }
 
 .sidebar .site-author-image {
-  border: 3px solid #e6efee;
+  border: 3px solid var(--hanlin-selected-line);
   box-shadow: 0 6px 18px rgba(28, 64, 55, .10);
   /* NexT 只给 max-width: 96px，竖长构图会拉成两百多像素高的椭圆，
      把「标签 / 归档」一路挤下去，这里裁成正方形圆头像。 */
@@ -1855,7 +1855,7 @@ body.siyuan-mode .post-toc .nav-link:hover{
 }
 body.siyuan-mode .post-toc .active > .nav-link{
   /* 左边直角、右边圆角 —— 看起来像插了一枚书签，而不是一个圆角气泡 */
-  background: linear-gradient(90deg, var(--green-soft), rgba(230, 239, 238, .26));
+  background: linear-gradient(90deg, var(--green-soft), var(--hanlin-row-hover));
   border-radius: 0 7px 7px 0;
   box-shadow: inset 3px 0 0 var(--green);
   color: var(--green-deep);
@@ -2186,7 +2186,7 @@ body.archive-mode .posts-collapse .post-content::before {
 }
 
 .note-nav-item {
-  background: rgba(255, 255, 255, .94);
+  background: var(--hanlin-paper);
   border: 1px solid var(--sy-line);
   border-radius: 12px;
   flex: 1 1 0;
@@ -2642,7 +2642,7 @@ body.siyuan-mode .post-toc .nav-child { border-left-color: var(--sy-line); }
 body.blog-post-mode .sidebar-inner,
 body.siyuan-mode .sidebar-inner,
 body.archive-mode .sidebar-inner {
-  background: rgba(255, 255, 255, .95);
+  background: var(--hanlin-paper);
   border: 1px solid var(--sy-line);
 }
 
