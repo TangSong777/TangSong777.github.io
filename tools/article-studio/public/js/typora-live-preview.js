@@ -929,17 +929,16 @@
     { tag: tags.strong, fontWeight: '700' },
     { tag: tags.emphasis, fontStyle: 'italic' },
     { tag: tags.strikethrough, textDecoration: 'line-through' },
-    { tag: tags.link, color: '#4a54a0' },
-    { tag: tags.url, color: '#8a9a98' },
+    { tag: tags.link, color: 'var(--hanlin-accent-ink)' },
+    { tag: tags.url, color: 'var(--hanlin-muted)' },
     { tag: tags.monospace, fontFamily: 'ui-monospace, monospace' },
-    { tag: tags.quote, color: '#5d6d6b' },
-    { tag: tags.list, color: '#292e5e' },
-    { tag: tags.contentSeparator, color: '#9aa8a6' },
+    { tag: tags.quote, color: 'var(--hanlin-accent-deep)' },
+    { tag: tags.list, color: 'var(--hanlin-ink)' },
+    { tag: tags.contentSeparator, color: 'var(--hanlin-muted)' },
 
     /* --- 代码块里的编程语言 ---
        不补这一组的话，代码块能正确解析、也能折叠，但所有 token 都继承
-       正文字色，看起来和纯文本没有区别，像是"高亮坏了"。配色取 One Light
-       的色板，整体饱和度压低一点，跟站点的墨绿主色不打架。 */
+       正文字色。编程语言保留 One Light 的语义颜色。 */
     { tag: [tags.keyword, tags.controlKeyword, tags.moduleKeyword, tags.definitionKeyword], color: '#a626a4' },
     { tag: [tags.string, tags.special(tags.string)], color: '#4e8a3f' },
     { tag: [tags.number, tags.bool, tags.null, tags.atom], color: '#b76b01' },
