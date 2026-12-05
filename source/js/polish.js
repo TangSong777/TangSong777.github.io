@@ -1,7 +1,71 @@
 (function () {
   'use strict';
 
-  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function setupHomeReveal() {
+    if (!document.body.classList.contains('blog-home-mode') || reduceMotion?.matches || !window.IntersectionObserver) return;
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('reading-enter');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: .08 });
+    document.querySelectorAll('.blog-home-feed > .post-block, .blog-home-rail > section').forEach(function (card) {
+      // Keep articles already visible at first paint outside the entrance animation.
+      if (card.getBoundingClientRect().top >= window.innerHeight) observer.observe(card);
+    });
+  }
+
+  function setupReadingSidebar() {
+    var rail = document.querySelector('.reading-frame > .reading-sidebar');
+    if (!rail) return;
+    var frame = rail.parentElement;
+    var nav = rail.querySelector('.sidebar-nav');
+    nav?.addEventListener('click', function (event) {
+      if (!event.target.closest('button')) return;
+      nav.querySelectorAll('button').forEach(function (button) {
+        button.setAttribute('aria-pressed', String(button.contains(event.target)));
+      });
+      rail.scrollTop = 0;
+    });
+
+    var dialog = document.querySelector('.reading-sidebar-dialog');
+    var toggle = document.querySelector('.reading-sidebar-toggle');
+    if (!toggle || typeof dialog?.showModal !== 'function') return;
+    var wide = window.matchMedia('(min-width: 1200px)');
+    function placeSidebar() {
+      if (wide.matches && dialog.open) dialog.close();
+      var host = wide.matches ? frame : dialog;
+      if (rail.parentElement !== host) host.append(rail);
+      toggle.hidden = wide.matches;
+    }
+
+    toggle.addEventListener('click', function () {
+      dialog.showModal();
+      toggle.setAttribute('aria-expanded', 'true');
+      var current = rail.querySelector('.active-current > .nav-link');
+      if (current) {
+        var bounds = rail.getBoundingClientRect();
+        var row = current.getBoundingClientRect();
+        if (row.top < bounds.top + (nav?.offsetHeight || 0) || row.bottom > bounds.bottom) {
+          rail.scrollTop += row.top - bounds.top - bounds.height / 2;
+        }
+      }
+    });
+    dialog.addEventListener('close', function () {
+      toggle.setAttribute('aria-expanded', String(dialog.open));
+    });
+    dialog.addEventListener('click', function (event) {
+      if (event.target !== dialog) return;
+      var bounds = dialog.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+    });
+    wide.addEventListener('change', placeSidebar);
+    placeSidebar();
+  }
 
   /* ── 3. 代码块复制 ───────────────────────────────────────── */
   function setupCodeCopy() {
@@ -120,7 +184,7 @@
       '<span class="toc-card-icon" aria-hidden="true">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
       '<path d="M4 6h16M4 12h10M4 18h13"/></svg></span>' +
-      "<span>目录</span>" +
+      '<span>' + (wrap.closest('.reading-sidebar') ? '阅读进度' : '目录') + '</span>' +
       '<span class="toc-percentage">0%</span>';
     wrap.insertBefore(head, toc);
 
@@ -135,7 +199,8 @@
       var total = body.offsetHeight - window.innerHeight;
       var done = total > 0 ? (-rect.top) / total : 1;
       done = Math.max(0, Math.min(1, done));
-      pct.textContent = Math.round(done * 100) + "%";
+      var label = Math.round(done * 100) + '%';
+      if (pct.textContent !== label) pct.textContent = label;
     }
     function onScroll() {
       if (ticking) return;
@@ -207,14 +272,16 @@
   function setupAnchorScroll() {
     /* 固定顶栏 60px + 32px 呼吸缝，与 CSS 的 scroll-margin-top 一致 */
     var OFFSET = 92;
+    var correction;
 
     function jump(target) {
+      window.clearTimeout(correction);
       var top = target.getBoundingClientRect().top + window.pageYOffset - OFFSET;
-      window.scrollTo({ top: top, behavior: reduceMotion ? 'instant' : 'smooth' });
-      if (reduceMotion) return;
+      window.scrollTo({ top: top, behavior: reduceMotion?.matches ? 'instant' : 'smooth' });
+      if (reduceMotion?.matches) return;
       /* 文章页图片是懒加载的：滚动过程中上方图片撑开会把目标往下推，
          平滑滚动按开始时的坐标停下来就会「停短」，这里补一次校正。 */
-      window.setTimeout(function () {
+      correction = window.setTimeout(function () {
         var drift = target.getBoundingClientRect().top - OFFSET;
         if (Math.abs(drift) > 12) {
           window.scrollTo({ top: window.pageYOffset + drift, behavior: 'auto' });
@@ -233,6 +300,12 @@
       if (!target) return;
       event.preventDefault();
       event.stopPropagation();
+      var dialog = link.closest('.reading-sidebar-dialog[open]');
+      if (dialog) {
+        dialog.close();
+        if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      }
       jump(target);
       if (history.pushState) history.pushState(null, document.title, link.href);
     }, true);
@@ -249,6 +322,8 @@
   }
 
   ready(function () {
+    setupReadingSidebar();
+    setupHomeReveal();
     setupCodeCopy();
     setupReadingTime();
     setupTocCard();

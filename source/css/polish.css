@@ -576,27 +576,12 @@ body.blog-post-mode .post-toc .active > .nav-link { font-weight: 600; }
   body.siyuan-mode .sidebar { width: 304px; }
 }
 
-/* ── 19. 侧栏占位不等 JS ────────────────────────────────────────────────
-   文章页/归档页的右侧固定侧栏宽 320，NexT 用 body.sidebar-active 给 .main
-   加 padding-right —— 但这个类是 next-boot.js 运行时才加的，首帧正文先按
-   「无侧栏」居中、加类后整块左移 160px（归档页实测 CLS 0.085~0.11）。
-   这里对确定有固定侧栏的两种模式无条件预留，首次绘制就是最终位置。 */
+/* 归档保留固定侧栏。构建时给它让位，避免 NexT 启动后整页移动。 */
 @media (min-width: 992px) {
-  /* reserve-sidebar */
-  body.blog-post-mode .main,
   body.archive-mode .main {
     box-sizing: border-box;
     padding-right: 320px;
   }
-}
-
-
-@media (min-width: 992px) {
-  /* sidebar-static-width：侧栏的显隐是「right: -320px → 0」的 0.4s 过渡
-     （NexT 的 +sidebar() 用 transition-property: left, right），
-     right 是布局属性，所以这 0.4s 一直在触发 layout shift（实测 0.06~0.11）。
-     确定的两种模式在桌面上本来就常显，直接从首帧给最终位置。 */
-  body.blog-post-mode .sidebar,
   body.archive-mode .sidebar {
     right: 0 !important;
     width: 320px !important;
@@ -1069,11 +1054,11 @@ body.archive-mode main .collection-title h1 {
 }
 
 @media (min-width: 992px) {
-  body.sidebar-active:is(.blog-post-mode, .archive-mode) #main-content header.header {
+  body.sidebar-active.archive-mode #main-content header.header {
     max-width: none;
     width: calc(100% + 320px) !important;
   }
-  body:is(.blog-post-mode, .archive-mode) #main-content aside.sidebar {
+  body.archive-mode #main-content aside.sidebar {
     background: transparent;
     border: 0;
     border-radius: 14px;
@@ -1084,15 +1069,7 @@ body.archive-mode main .collection-title h1 {
     top: 92px;
     width: 300px !important;
   }
-  body:is(.blog-post-mode, .archive-mode) #main-content .main-inner { padding-top: 25px; }
-  body.blog-post-mode #main-content .sidebar-panel-container {
-    max-height: calc(100dvh - 196px);
-    padding: 10px 4px;
-  }
-  body.blog-post-mode #main-content .post-toc {
-    max-height: none;
-    overflow: visible;
-  }
+  body.archive-mode #main-content .main-inner { padding-top: 25px; }
 }
 
 .image-preview-open { overflow: hidden; }
@@ -1142,6 +1119,205 @@ body .post-body [data-reading-level="6"] { font-size: 1em; }
   .home-collection span { font-size: 11px; }
   .blog-home-layout { gap: 18px; grid-template-columns: 1fr; margin-top: 25px; }
   .blog-home-section-title h2 { font-size: 23px; }
+}
+
+/* 文章在两侧留出等宽空间，桌面目录从正文右缘起排。 */
+body.blog-post-mode #main-content { padding-inline: 0; }
+.reading-frame {
+  --reading-page-gutter: clamp(14px, 2.2vw, 30px);
+  --reading-rail-gap: clamp(18px, 2vw, 28px);
+  --reading-rail-width: clamp(210px, 18vw, 260px);
+  --reading-rail-space: calc(var(--reading-rail-width) + var(--reading-rail-gap));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: auto;
+  padding-block: clamp(16px, 2vw, 26px) 22px;
+  width: min(1400px, calc(100% - 2 * var(--reading-page-gutter)));
+}
+body.blog-post-mode .reading-frame > .main-inner.post {
+  justify-self: center;
+  margin: 0 !important;
+  max-width: 780px !important;
+  min-width: 0;
+  padding: 0 !important;
+  width: 100% !important;
+}
+body.blog-post-mode .reading-frame .post-block {
+  margin: 0;
+  padding: clamp(18px, 4.7vw, 54px);
+}
+body.blog-post-mode .reading-frame .post-title { overflow-wrap: anywhere; }
+body.blog-post-mode #main-content .reading-sidebar {
+  background: var(--paper);
+  border: 1px solid var(--reading-border);
+  border-radius: 14px;
+  box-shadow: none;
+  box-sizing: border-box;
+  inset: auto;
+  margin: 16px auto 0;
+  max-height: none;
+  max-width: 780px;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  position: static;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+  width: 100%;
+  z-index: 1;
+}
+body.blog-post-mode .reading-sidebar .sidebar-inner {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+}
+body.blog-post-mode .reading-sidebar .sidebar-inner:not(.sidebar-nav-active) .sidebar-nav { display: none; }
+body.blog-post-mode .reading-sidebar .sidebar-panel-container { transition: none; }
+body.blog-post-mode .reading-sidebar .sidebar-panel {
+  animation: none;
+  transform: none;
+  transition: none;
+}
+body.blog-post-mode .reading-sidebar .post-toc { max-height: none; overflow: visible; }
+body.blog-post-mode .reading-sidebar .post-toc-wrap.sidebar-panel {
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none;
+  margin: 0;
+}
+body.blog-post-mode .reading-sidebar .sidebar-panel-container .site-overview-wrap { padding-inline: 3px; }
+body.blog-post-mode .sidebar-dimmer { display: none !important; }
+
+.reading-sidebar-toggle, .reading-sidebar-close {
+  background: var(--paper);
+  border: 1px solid var(--hanlin-selected-line);
+  border-radius: var(--hanlin-control-radius);
+  color: var(--reading-deep);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  min-height: 44px;
+  padding: 7px 12px;
+}
+.reading-sidebar-toggle[hidden] { display: none; }
+.reading-sidebar-toggle:not([hidden]) {
+  align-items: center;
+  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 3px 10px #24234d18;
+  display: inline-flex;
+  gap: 6px;
+  position: fixed;
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  z-index: 90;
+}
+.reading-sidebar-toggle:hover, .reading-sidebar-close:hover { background: var(--hanlin-hover); }
+.reading-sidebar-dialog {
+  background: var(--paper);
+  border: 0;
+  border-left: 1px solid var(--reading-border);
+  border-radius: 16px 0 0 16px;
+  box-sizing: border-box;
+  color: var(--reading-deep);
+  height: 100dvh;
+  inset: 0 0 0 auto;
+  margin: 0;
+  max-height: none;
+  max-width: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0;
+  width: min(90%, 360px);
+}
+.reading-sidebar-dialog[open] { display: flex; flex-direction: column; }
+.reading-sidebar-dialog::backdrop { background: #1c1d3b65; }
+html:has(.reading-sidebar-dialog[open]) { overflow: hidden; }
+.reading-sidebar-heading {
+  align-items: center;
+  border-bottom: 1px solid var(--reading-border);
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  padding: 10px 13px;
+}
+.reading-sidebar-heading h2 { color: var(--reading-deep); font-size: 18px; margin: 0; }
+.reading-sidebar-heading form { margin: 0; }
+body.blog-post-mode #main-content .reading-sidebar-dialog .reading-sidebar {
+  border: 0;
+  border-radius: 0;
+  flex: 1;
+  margin: 0;
+  min-height: 0;
+}
+
+@media screen and (width < 1200px) {
+  body.blog-post-mode .back-to-top {
+    background: var(--paper);
+    border: 1px solid var(--reading-border);
+    border-radius: var(--hanlin-control-radius);
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    color: var(--reading-deep);
+    line-height: 42px;
+    min-width: 44px;
+    right: calc(14px + env(safe-area-inset-right, 0px));
+  }
+  body.blog-post-mode .footer-inner { padding-bottom: 100px; }
+}
+@media screen and (min-width: 1200px) {
+  .reading-frame {
+    grid-template-columns: minmax(var(--reading-rail-space), 1fr) minmax(0, 780px) minmax(var(--reading-rail-space), 1fr);
+  }
+  .reading-frame > .main-inner.post { grid-column: 2; }
+  body.blog-post-mode #main-content .reading-frame > .reading-sidebar {
+    align-self: start;
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0 0 0 var(--reading-rail-gap);
+    max-height: calc(100dvh - 114px);
+    position: sticky;
+    top: 92px;
+    width: var(--reading-rail-width);
+  }
+  .reading-sidebar-toggle:not([hidden]), .reading-sidebar-dialog[open] { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes reading-rail-in {
+    from { opacity: .7; transform: translateX(10px); }
+  }
+  @keyframes reading-card-in {
+    from { opacity: .67; transform: translateY(9px); }
+  }
+  .blog-home-mode .reading-enter { animation: reading-card-in .34s cubic-bezier(.22, .61, .36, 1); }
+  body.blog-post-mode .reading-sidebar .sidebar-toc-active .post-toc-wrap,
+  body.blog-post-mode .reading-sidebar .sidebar-overview-active .site-overview-wrap {
+    animation: reading-card-in .24s cubic-bezier(.22, .61, .36, 1);
+  }
+  @media screen and (min-width: 1200px) {
+    body.blog-post-mode #main-content .reading-frame > .reading-sidebar {
+      animation: reading-rail-in .28s cubic-bezier(.22, .61, .36, 1) !important;
+    }
+  }
+  @media screen and (width < 1200px) {
+    .reading-sidebar-dialog {
+      opacity: 0;
+      transform: translateX(26px);
+      transition: opacity .22s ease, transform .25s cubic-bezier(.22, .61, .36, 1),
+        overlay .25s allow-discrete, display .25s allow-discrete;
+    }
+    .reading-sidebar-dialog[open] { opacity: 1; transform: translateX(0); }
+    @starting-style {
+      .reading-sidebar-dialog[open] { opacity: 0; transform: translateX(26px); }
+    }
+  }
+}
+
+@media print {
+  .reading-frame { display: block; padding: 0; width: 100%; }
+  body.blog-post-mode .reading-frame .post-block { padding: 0 !important; }
+  .reading-sidebar-toggle, .reading-sidebar-dialog, .reading-sidebar { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

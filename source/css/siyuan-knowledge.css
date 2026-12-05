@@ -1112,59 +1112,59 @@ body.blog-post-mode .post-nav-item:hover a {
 
 /* 两个切换页签做成胶囊：选中态实心，一眼看出当前在哪个面板 */
 body.blog-post-mode .sidebar-nav {
+  background: var(--paper);
   border-bottom: 1px solid var(--sy-line);
+  box-sizing: border-box;
   display: flex;
-  gap: 6px;
-  margin: 0 0 12px;
-  padding: 0 0 12px;
+  flex-shrink: 0;
+  gap: 4px;
+  height: auto;
+  margin: 0;
+  padding: 8px;
+  position: sticky;
+  top: 0;
+  width: 100%;
+  z-index: 2;
 }
 
 body.blog-post-mode .sidebar-nav li {
-  border: 1px solid transparent;
-  border-radius: 999px;
-  color: var(--sy-muted);
-  cursor: pointer;
+  border: 0;
   flex: 1;
-  font-size: 12.5px;
-  letter-spacing: .02em;
-  padding: 6px 10px;
-  text-align: center;
-  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+  margin: 0;
+  min-width: 0;
 }
 
-body.blog-post-mode .sidebar-nav li:hover {
+body.blog-post-mode .sidebar-nav button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--hanlin-control-radius);
+  color: var(--sy-muted);
+  cursor: pointer;
+  font: inherit;
+  min-height: 44px;
+  padding-inline: 4px;
+  width: 100%;
+}
+
+body.blog-post-mode .sidebar-nav button:hover {
   background: var(--green-wash);
   color: var(--green);
 }
 
-/* NexT 的选中状态挂在 .sidebar-inner 上（sidebar-toc-active / sidebar-overview-active），
-   不在 li 上 —— 所以早先写的 .sidebar-nav-active 规则永远匹配不到。 */
-body.blog-post-mode .sidebar-inner.sidebar-toc-active .sidebar-nav-toc,
-body.blog-post-mode .sidebar-inner.sidebar-overview-active .sidebar-nav-overview {
+body.blog-post-mode .sidebar-toc-active .sidebar-nav-toc button,
+body.blog-post-mode .sidebar-overview-active .sidebar-nav-overview button {
   background: var(--green-soft);
   border-color: var(--green-line);
   color: var(--green-deep);
   font-weight: 700;
 }
 
-/* 目录很长时在卡片内部滚动，别把整页撑高 */
+/* 滚动交给外侧侧栏，两个页签始终停在栏内上缘。 */
 body.blog-post-mode .sidebar-panel-container {
-  max-height: calc(100vh - 230px);
-  overscroll-behavior: contain;
-  overflow-x: hidden;
-  overflow-y: auto;
-  /* 原来左右是 0，目录项贴着卡片边缘；留 12px 与上方页签对齐 */
-  padding: 16px 12px 24px;
-  scrollbar-color: var(--line-strong) transparent;
-  scrollbar-width: thin;
+  max-height: none;
+  overflow: visible;
+  padding: 10px;
 }
-
-body.blog-post-mode .sidebar-panel-container::-webkit-scrollbar { width: 6px; }
-body.blog-post-mode .sidebar-panel-container::-webkit-scrollbar-thumb {
-  background: var(--line-strong);
-  border-radius: 6px;
-}
-body.blog-post-mode .sidebar-panel-container::-webkit-scrollbar-track { background: transparent; }
 
 body.blog-post-mode .post-toc { padding: 2px 0 16px; }
 body.blog-post-mode .post-toc .nav { list-style: none; margin: 0; padding: 0; }
@@ -2360,7 +2360,7 @@ body.siyuan-mode .post-body {
   /* Round 38b：首页没有 NexT 的固定侧栏（它自带 .blog-home-rail），
      却也带着 sidebar-active 类，于是白扣了 320px —— 1920 视口下 hero 左边距 203、右边距 517。
      只在真有固定侧栏的页面留这 320px。 */
-  body.sidebar-active:not(.blog-home-mode) .main {
+  body.sidebar-active:not(.blog-home-mode, .blog-post-mode) .main {
     /* Round 38：原来只有 padding-right，没有 box-sizing —— 默认 content-box 时
        宽度会变成「视口宽 + 320」，1920 视口下文档被撑到 2225，整页出现横向滚动条。
        border-box 让 320 从宽度里扣，而不是加在上面。 */

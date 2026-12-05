@@ -57,6 +57,24 @@ function renderHome(main, find, original, html) {
   </div>`;
 }
 
+function renderReadingSidebar(sidebar, original) {
+  const hasOutline = Boolean(dom.findOne(node => has(node, 'nav-link'), sidebar.children));
+  const label = hasOutline ? '文章目录' : '站点概览';
+  const rail = original(sidebar)
+    .replace(/^<aside\b[^>]*>/, '<aside class="sidebar reading-sidebar" aria-label="阅读侧栏">')
+    .replace(/(<li class="sidebar-nav-(toc|overview)">)\s*([^<]+?)\s*<\/li>/g,
+      (_, row, panel, title) => `${row}<button type="button" aria-pressed="${panel === (hasOutline ? 'toc' : 'overview')}">${title}</button></li>`);
+  return `${rail}</div>
+    <button type="button" class="reading-sidebar-toggle" aria-controls="reading-sidebar-dialog" aria-expanded="false" aria-haspopup="dialog" hidden>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>${label}
+    </button>
+    <dialog id="reading-sidebar-dialog" class="reading-sidebar-dialog" aria-labelledby="reading-sidebar-title">
+      <header class="reading-sidebar-heading"><h2 id="reading-sidebar-title">${hasOutline ? '阅读导航' : label}</h2>
+        <form method="dialog"><button type="submit" class="reading-sidebar-close" autofocus>关闭</button></form>
+      </header>
+    </dialog>`;
+}
+
 hexo.extend.filter.register('after_render:html', (html, locals) => {
   if (!locals?.path || !html.includes('class="main-inner')) return html;
   const document = parseDocument(html, { withStartIndices: true, withEndIndices: true });
@@ -111,6 +129,15 @@ hexo.extend.filter.register('after_render:html', (html, locals) => {
     const contentEnd = main.endIndex - '</div>'.length + 1;
     edits.push([contentStart, contentEnd, renderHome(main, find, original, html)]);
   } else {
+    if (has(body, 'blog-post-mode')) {
+      const sidebar = find(node => node.name === 'aside' && has(node, 'sidebar'));
+      if (sidebar) {
+        // Put the existing outline next to the post in the initial HTML for a stable first paint.
+        replace(sidebar, '');
+        edits.push([main.startIndex, main.startIndex, '<div class="reading-frame">']);
+        edits.push([main.endIndex + 1, main.endIndex + 1, renderReadingSidebar(sidebar, original)]);
+      }
+    }
     const postTitle = find(node => has(node, 'post-title') && heading(node));
     const noteHero = knowledgeHome && find(node => has(node, 'siyuan-hero'));
     if (noteHero && postTitle?.name === 'h1') tag(postTitle, 'p');
