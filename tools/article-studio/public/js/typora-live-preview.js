@@ -200,40 +200,39 @@
 
   var liveStyles = EditorView.baseTheme({
     /* 标题比例与 blogs 的 .post-body 完全一致：2 / 1.6 / 1.3 / 1.15 / 1.05 / 1 */
-    '.cm-md-h1': { fontSize: '2em', fontWeight: '700', lineHeight: '1.35', color: '#292e5e' },
-    '.cm-md-h2': { fontSize: '1.6em', fontWeight: '700', lineHeight: '1.4', color: '#292e5e' },
-    '.cm-md-h3': { fontSize: '1.3em', fontWeight: '700', lineHeight: '1.45', color: '#292e5e' },
-    '.cm-md-h4': { fontSize: '1.15em', fontWeight: '700', lineHeight: '1.5', color: '#292e5e' },
-    '.cm-md-h5': { fontSize: '1.05em', fontWeight: '700', color: '#292e5e' },
-    '.cm-md-h6': { fontSize: '1em', fontWeight: '700', color: '#5d6d6b' },
+    '.cm-md-h1': { fontSize: '2em', fontWeight: '700', lineHeight: '1.35', color: 'var(--hanlin-accent-deep)' },
+    '.cm-md-h2': { fontSize: '1.6em', fontWeight: '700', lineHeight: '1.4', color: 'var(--hanlin-accent-deep)' },
+    '.cm-md-h3': { fontSize: '1.3em', fontWeight: '700', lineHeight: '1.45', color: 'var(--hanlin-accent-deep)' },
+    '.cm-md-h4': { fontSize: '1.15em', fontWeight: '700', lineHeight: '1.5', color: 'var(--hanlin-accent-deep)' },
+    '.cm-md-h5': { fontSize: '1.05em', fontWeight: '700', color: 'var(--hanlin-accent-deep)' },
+    '.cm-md-h6': { fontSize: '1em', fontWeight: '700', color: 'var(--hanlin-muted)' },
 
     '.cm-md-strong': { fontWeight: '700' },
     '.cm-md-em': { fontStyle: 'italic' },
     '.cm-md-strike': { textDecoration: 'line-through', opacity: '.62' },
     '.cm-md-code': {
       fontFamily: 'ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, monospace',
-      background: '#eaf1f0',
-      color: '#292e5e',
+      background: 'var(--hanlin-surface)',
+      color: 'var(--hanlin-ink-soft)',
       borderRadius: '4px',
       padding: '.08em .32em',
       fontSize: '.88em',
     },
     '.cm-md-link': {
-      color: '#4a54a0',
+      color: 'var(--hanlin-accent-ink)',
       textDecoration: 'underline',
       textUnderlineOffset: '2px',
       cursor: 'pointer',
     },
     '.cm-md-quote-line': {
-      // 与站点 styles.styl 的 .post-body blockquote 逐项对齐：
-      // 左边框是琥珀（不是烟雨青）、正文色是深青、底色是 --green-wash
-      borderLeft: '3px solid #4a54a0',
+      borderLeft: '3px solid var(--hanlin-accent-ink)',
+      boxShadow: 'inset 3px 0 0 var(--hanlin-selected-line)',
       paddingLeft: '.75em',
-      color: '#292e5e',
-      backgroundColor: '#edf0ff',
+      color: 'var(--hanlin-accent-deep)',
+      backgroundColor: 'var(--hanlin-row-hover)',
     },
     '.cm-md-bullet': {
-      color: '#292e5e',
+      color: 'var(--hanlin-ink)',
       fontWeight: '700',
       display: 'inline-block',
       width: '.95em',
@@ -241,7 +240,7 @@
     '.cm-md-hr': {
       display: 'inline-block',
       width: '100%',
-      borderTop: '2px solid rgba(31, 81, 71, .18)',
+      borderTop: '2px solid var(--hanlin-edge)',
       verticalAlign: 'middle',
       margin: '.4em 0',
     },
@@ -250,21 +249,21 @@
       maxWidth: '100%',
       borderRadius: '6px',
       margin: '.25em 0',
-      border: '1px solid rgba(31, 81, 71, .12)',
+      border: '1px solid var(--hanlin-edge)',
     },
     '.cm-md-image-broken': {
       display: 'inline-block',
       padding: '.1em .45em',
-      border: '1px dashed rgba(31, 81, 71, .3)',
+      border: '1px dashed var(--hanlin-field-edge)',
       borderRadius: '4px',
-      color: '#8a9a98',
+      color: 'var(--hanlin-muted)',
       fontSize: '.9em',
     },
-    '.cm-md-mark': { color: '#a9b6b4' },
+    '.cm-md-mark': { color: 'var(--hanlin-muted)' },
 
     /* 代码块：逐行加底色，视觉上连成一块 */
     '.cm-md-codeblock': {
-      backgroundColor: '#f3f6f4',
+      backgroundColor: 'var(--hanlin-surface)',
       fontFamily: 'ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, monospace',
       fontSize: '.88em',
     },
@@ -287,26 +286,26 @@
       lineHeight: '1em',
       textAlign: 'center',
       borderRadius: '3px',
-      border: '1.5px solid rgba(31, 81, 71, .4)',
+      border: '1.5px solid var(--hanlin-field-edge)',
       marginRight: '.35em',
       cursor: 'pointer',
       userSelect: 'none',
       transition: 'background-color .12s ease, border-color .12s ease',
       fontSize: '.85em',
       verticalAlign: 'baseline',
-      color: '#292e5e',
+      color: 'var(--hanlin-ink)',
     },
     '.cm-md-task-done': {
-      backgroundColor: '#292e5e',
-      borderColor: '#292e5e',
-      color: '#fff',
+      backgroundColor: 'var(--hanlin-accent)',
+      borderColor: 'var(--hanlin-accent-ink)',
+      color: 'var(--hanlin-action-ink)',
     },
 
     /* 表格：只做轻量的等宽与分隔感 */
     '.cm-md-table-line': {
       fontFamily: 'ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, monospace',
       fontSize: '.9em',
-      color: '#4c5f5d',
+      color: 'var(--hanlin-ink-soft)',
     },
     '.cm-md-tok-keyword': { color: '#444', fontWeight: '700' },
     '.cm-md-tok-string': { color: '#880000' },
@@ -315,42 +314,38 @@
     '.cm-md-tok-function': { color: '#880000', fontWeight: '700' },
     '.cm-md-tok-property': { color: '#444' },
     '.cm-md-tok-type': { color: '#880000' },
-    '.cm-md-codeinfo': { color: '#9aa8a6', fontStyle: 'italic' },
-    '.cm-md-table-pipe': { color: '#c6d0ce', fontWeight: '300' },
+    '.cm-md-codeinfo': { color: 'var(--hanlin-muted)', fontStyle: 'italic' },
+    '.cm-md-table-pipe': { color: 'var(--hanlin-field-edge)', fontWeight: '300' },
     '.cm-md-table-widget': {
       margin: '10px 0 14px 0',
     },
-    /* Round 43b: 表格卡配色对齐发布页。
-       发布页（siyuan-knowledge.css 1270–1282）是：外框 1px #d8e5e3、圆角 12px、
-       表头底色 #edf0ff、表头文字 #1c2b2a、表头下 2px 琥珀线 #edc989、无斑马纹。
-       编辑器以前表头文字偏绿、底线是灰的 1px、还多一层 even 斑马，
-       同一张表在编辑器里和在页面上长得不一样。 */
+    /* 使用博客正文表格的颜色。 */
     '.cm-md-table-widget table': {
       borderCollapse: 'separate',
       borderSpacing: '0',
       width: '100%',
       fontSize: '.94em',
       lineHeight: '1.6',
-      color: '#1c2b2a',
-      border: '1px solid #d8e5e3',
+      color: 'var(--hanlin-ink)',
+      border: '1px solid var(--hanlin-edge)',
       borderRadius: '12px',
       overflow: 'hidden',
       display: 'table',
     },
     '.cm-md-table-widget th': {
-      background: '#edf0ff',
-      color: '#1c2b2a',
+      background: 'var(--hanlin-row-hover)',
+      color: 'var(--hanlin-ink)',
       fontWeight: '700',
       padding: '9px 12px',
-      borderBottom: '2px solid #edc989',
+      borderBottom: '2px solid var(--hanlin-selected-line)',
       textAlign: 'left',
     },
     '.cm-md-table-widget td': {
       padding: '9px 12px',
-      borderTop: '1px solid #edf2f1',
+      borderTop: '1px solid var(--hanlin-divider)',
     },
-    '.cm-md-table-align': { color: '#d2dcda', fontStyle: 'italic', fontSize: '.82em' },
-    '.cm-md-table-head': { fontWeight: '700', color: '#1c2b2a' },
+    '.cm-md-table-align': { color: 'var(--hanlin-muted)', fontStyle: 'italic', fontSize: '.82em' },
+    '.cm-md-table-head': { fontWeight: '700', color: 'var(--hanlin-ink)' },
   });
 
   /* ---------------------------------------------------------------- 工具 */
