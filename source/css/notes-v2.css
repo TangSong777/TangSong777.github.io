@@ -255,10 +255,10 @@ body.siyuan-mode .siyuan-references a:hover {
 
 body.siyuan-mode {
   --nv2-nav-h: 60px;
-  --nv2-ink: #1f2d3d;
-  --nv2-text: #4c4948;
-  --nv2-muted: #78818a;
-  --nv2-line: #eaedf0;
+  --nv2-ink: var(--hanlin-ink);
+  --nv2-text: var(--hanlin-ink-soft);
+  --nv2-muted: var(--hanlin-muted);
+  --nv2-line: var(--hanlin-edge);
   /* 卡片用不透明白：页面底色带纸张竖线，半透明卡片会把线透出来 */
   --nv2-card: #fff;
   --nv2-radius: 8px;
@@ -773,7 +773,7 @@ body.siyuan-mode .note-nav-wrap {
 }
 body.siyuan-mode .note-nav { display: flex; gap: 12px; }
 body.siyuan-mode .note-nav-item {
-  background: #fff;
+  background: var(--hanlin-paper);
   border: 1px solid var(--nv2-line);
   border-bottom-width: 1px;
   border-radius: 8px;
@@ -872,7 +872,7 @@ body.siyuan-mode .footer-inner a:hover { color: var(--nv2-accent); }
   width: 40px;
 }
 #nv2-rightside button svg { height: 18px; width: 18px; }
-#nv2-rightside button:hover { background: #fff; color: var(--nv2-accent); }
+#nv2-rightside button:hover { background: var(--hanlin-paper); color: var(--nv2-accent); }
 body.is-scrolled #nv2-rightside button { opacity: 1; pointer-events: auto; transform: none; }
 
 /* ── 9. 全文档目录树 → 左侧抽屉（对标参考站的 #sidebar） ──────────────── */
@@ -1097,10 +1097,10 @@ body.siyuan-mode .siyuan-references .headerlink { display: none; }
 
 body.siyuan-mode {
   --nv2-nav-h: 58px;
-  --nv2-ink: #24234d;
-  --nv2-text: #333753;
-  --nv2-muted: #555d7a;
-  --nv2-line: #dedff0;
+  --nv2-ink: var(--hanlin-ink);
+  --nv2-text: var(--hanlin-ink-soft);
+  --nv2-muted: var(--hanlin-muted);
+  --nv2-line: var(--hanlin-edge);
   --nv2-radius: 12px;
   --nv2-shadow: none;
 }
@@ -1108,7 +1108,7 @@ body.siyuan-mode {
 body.siyuan-mode .main-inner { padding-top: 26px !important; }
 body.siyuan-mode .post-block { border: 1px solid var(--nv2-line); border-radius: 16px; box-shadow: none; }
 body.siyuan-mode .siyuan-hero {
-  background: var(--reading-violet);
+  background: var(--reading-tint);
   border: 0;
   border-radius: 12px;
   box-shadow: none;
@@ -1118,13 +1118,13 @@ body.siyuan-mode .siyuan-hero {
 body.siyuan-mode .siyuan-hero::before, body.siyuan-mode .siyuan-hero::after { display: none; }
 body.siyuan-mode .siyuan-hero h1 { color: var(--reading-deep); }
 body.siyuan-mode .siyuan-hero p { color: var(--nv2-text); }
-body.siyuan-mode .siyuan-stat { background: #fff; border: 1px solid #e0e1f7; border-radius: 8px; box-shadow: none; }
+body.siyuan-mode .siyuan-stat { background: var(--hanlin-paper); border: 1px solid var(--hanlin-edge); border-radius: 8px; box-shadow: none; }
 body.siyuan-mode .siyuan-stat strong { color: var(--reading-accent); }
 body.siyuan-mode .siyuan-stat span { color: var(--nv2-muted); }
 body.siyuan-mode .nv2-card { border: 1px solid var(--nv2-line); box-shadow: none; }
 body.siyuan-mode .nv2-avatar { border-radius: 16px; }
-body.siyuan-mode .nt-row.is-current { background: var(--reading-violet); }
-body.siyuan-mode .nv2-copyright { background: var(--reading-violet); border-radius: 8px; }
+body.siyuan-mode .nt-row.is-current { background: var(--hanlin-selected); }
+body.siyuan-mode .nv2-copyright { background: var(--reading-tint); border-radius: 8px; }
 body.siyuan-mode .nv2-card-head { color: var(--reading-deep); }
 .source-heading-anchor { scroll-margin-top: 76px; }
 
