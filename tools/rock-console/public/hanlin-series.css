@@ -1,0 +1,76 @@
+/* Canonical HanLin web styles. Keep the two service copies byte-for-byte identical. */
+:root {
+  --hanlin-canvas: #f4efea;
+  --hanlin-paper: #fffcf9;
+  --hanlin-surface: #fbf6f1;
+  --hanlin-edge: #e2dfdd;
+  --hanlin-divider: #f1efec;
+  --hanlin-field-edge: #8f7c76;
+  --hanlin-window-edge: #a77a72;
+  --hanlin-scroll: #dcccc2;
+  --hanlin-scroll-hover: #ba9f94;
+  --hanlin-ink: #3c3c3c;
+  --hanlin-ink-strong: #292424;
+  --hanlin-ink-soft: #514541;
+  --hanlin-muted: #736460;
+  --hanlin-shell: var(--hanlin-paper);
+  --hanlin-shell-line: var(--hanlin-edge);
+  --hanlin-outline: #cf6266;
+  --hanlin-accent: #e48887;
+  --hanlin-accent-hover: #d58180;
+  --hanlin-accent-pressed: #cc7d7c;
+  --hanlin-header: #fae8e6;
+  --hanlin-selected: #fceeeb;
+  --hanlin-selected-line: #edc7c5;
+  --hanlin-row-hover: #fdf5f2;
+  --hanlin-hover: #f9e0de;
+  --hanlin-pressed: #f5d1cf;
+  --hanlin-accent-ink: #93444d;
+  --hanlin-accent-deep: #71313a;
+  --hanlin-action-ink: #000000;
+  --hanlin-success-ink: #31604c;
+  --hanlin-success-bg: #edf3ee;
+  --hanlin-warning-ink: #795118;
+  --hanlin-warning-bg: #fbf0df;
+  --hanlin-danger-ink: #b4302a;
+  --hanlin-danger-bg: #f9e6e1;
+  --hanlin-overlay-rgb: 45 34 33;
+  --hanlin-shadow: 0 18px 50px rgb(var(--hanlin-overlay-rgb) / .1);
+  --hanlin-control-radius: 7px;
+  --hanlin-field-radius: 5px;
+  accent-color: var(--hanlin-accent);
+}
+
+@font-face {
+  font-family: "YueHei Wordmark";
+  src: url("../fonts/yuehei-wordmark.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.hanlin-mark {
+  align-items: center;
+  background: #f8f8f6;
+  border: 1.5px solid var(--hanlin-outline);
+  border-radius: 8px;
+  box-sizing: border-box;
+  color: #292424;
+  display: inline-flex;
+  flex: none;
+  font: 400 var(--hanlin-glyph-size, 21px)/1 "YueHei Wordmark", "Microsoft YaHei UI", sans-serif;
+  height: var(--hanlin-mark-size, 34px);
+  justify-content: center;
+  letter-spacing: 0;
+  width: var(--hanlin-mark-size, 34px);
+}
+
+@media (max-width: 740px) {
+  .hanlin-mark { --hanlin-mark-size: 30px; --hanlin-glyph-size: 18px; }
+}
+
+.hanlin-mark-large {
+  --hanlin-mark-size: 46px;
+  --hanlin-glyph-size: 27px;
+  border-radius: 10px;
+}

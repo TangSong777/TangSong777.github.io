@@ -8,6 +8,9 @@ const state = {
   csrfToken: null,
   allowWrite: true,
   status: null,
+  statusRevision: 0,
+  statusFrame: 0,
+  streamFallback: 0,
   stream: null,
   terminal: null,
   fitAddon: null,
@@ -26,6 +29,11 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
+const timeFormat = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
 
 try {
   const stored = Number(localStorage.getItem('rock-console.fontSize'));
@@ -126,8 +134,9 @@ function setBar(id, percent) {
   const bar = document.getElementById(id);
   if (!bar) return;
   const value = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0;
-  bar.style.width = `${value}%`;
-  bar.dataset.level = value >= 92 ? 'bad' : value >= 80 ? 'warn' : '';
+  const level = value >= 92 ? 'bad' : value >= 80 ? 'warn' : '';
+  if (bar.style.width !== `${value}%`) bar.style.width = `${value}%`;
+  if (bar.dataset.level !== level) bar.dataset.level = level;
 }
 
 const fmtPercent = (value, digits = 1) => (Number.isFinite(value) ? value.toFixed(digits) : '--');
@@ -167,12 +176,10 @@ function fillFacts(node, rows) {
 
   visible.forEach(([, value], index) => {
     const dd = cache.values[index];
-    if (typeof value === 'object' && value.text !== undefined) {
-      dd.textContent = String(value.text);
-      if (value.title) dd.title = String(value.title);
-    } else {
-      dd.textContent = String(value);
-    }
+    const entry = typeof value === 'object' && value.text !== undefined ? value : { text: value };
+    setText(dd, String(entry.text));
+    const title = String(entry.title || '');
+    if (dd.title !== title) dd.title = title;
   });
 }
 
@@ -209,12 +216,24 @@ async function api(path, options = {}) {
 
 function showLogin(message = '') {
   document.getElementById('boot')?.remove();
+  const title = $('page-title');
+  title.textContent = '开发板控制台';
+  $('login-title').append(title);
   $('login-view').hidden = false;
   $('console-view').hidden = true;
   $('login-message').textContent = message;
   $('password').value = '';
   if ($('totp')) $('totp').value = '';
   $('password').focus();
+  clearTimeout(state.streamFallback);
+  cancelAnimationFrame(state.statusFrame);
+  state.statusFrame = 0;
+  state.status = null;
+  activityRequest?.abort();
+  clearInterval(state.logTimer);
+  state.logTimer = null;
+  $('log-auto').checked = false;
+  toggleTerminalFullscreen(false);
   if (state.stream) {
     state.stream.close();
     state.stream = null;
@@ -222,11 +241,25 @@ function showLogin(message = '') {
 }
 
 function showConsole() {
-  document.getElementById('boot')?.remove();
   $('login-view').hidden = true;
+  const title = $('page-title');
+  title.textContent = '运行概览';
+  $('overview-title').prepend(title);
+  $('console-view').setAttribute('aria-busy', 'true');
   $('console-view').hidden = false;
+  if (!$('boot')) {
+    const boot = document.createElement('div');
+    boot.id = 'boot';
+    boot.setAttribute('role', 'status');
+    boot.textContent = '正在读取运行状态…';
+    document.body.prepend(boot);
+  }
+  setConnection('connecting', '连接中');
   startStream();
-  loadStatus();
+  clearTimeout(state.streamFallback);
+  state.streamFallback = setTimeout(() => {
+    if (!state.status) loadStatus();
+  }, 1100);
 }
 
 $('login-form').addEventListener('submit', async (event) => {
@@ -273,8 +306,9 @@ $('refresh-button').addEventListener('click', () => loadStatus());
 /* ------------------------------------------------------------ 状态流 */
 
 function setConnection(stateName, detail = '') {
-  $('connection-dot').dataset.state = stateName;
-  if (detail) $('updated-at').textContent = detail;
+  const dot = $('connection-dot');
+  if (dot.dataset.state !== stateName) dot.dataset.state = stateName;
+  if (detail) setText($('updated-at'), detail);
 }
 
 function startStream() {
@@ -282,26 +316,30 @@ function startStream() {
   const source = new EventSource('/api/stream');
   state.stream = source;
   source.addEventListener('status', (event) => {
+    if (source !== state.stream) return;
     state.streamFailures = 0;
-    setConnection('live', `更新于 ${new Date().toLocaleTimeString('zh-CN')}`);
     try {
-      render(JSON.parse(event.data));
+      queueStatus(JSON.parse(event.data));
+      clearTimeout(state.streamFallback);
+      if (!document.hidden) setConnection('live', `更新于 ${timeFormat.format(new Date())}`);
     } catch {
       // 忽略单帧解析错误
     }
   });
   source.onopen = () => {
+    if (source !== state.stream) return;
     state.streamFailures = 0;
     setConnection('live');
   };
   source.onerror = async () => {
+    if (source !== state.stream) return;
     state.streamFailures += 1;
-    setConnection(state.streamFailures > 3 ? 'down' : 'connecting');
+    setConnection(state.streamFailures > 3 ? 'down' : 'connecting', '等待重连');
     if (state.streamFailures === 3) {
       // SSE 无法区分「网络抖动」和「会话过期」，此时主动确认一次登录状态
       try {
         const config = await api('/api/config');
-        if (!config.authenticated) {
+        if (source === state.stream && !config.authenticated) {
           source.close();
           state.stream = null;
           showLogin('会话已过期，请重新登录。');
@@ -314,33 +352,63 @@ function startStream() {
 }
 
 async function loadStatus() {
+  const revision = state.statusRevision;
   try {
-    const result = await api('/api/status');
-    render(result.status);
+    const result = await api('/api/status', { signal: AbortSignal.timeout(5000) });
+    if (revision === state.statusRevision) queueStatus(result.status);
   } catch (error) {
-    if (error.status === 401) showLogin('会话已过期，请重新登录。');
+    if (error.status === 401) {
+      showLogin('会话已过期，请重新登录。');
+    } else if ($('console-view').getAttribute('aria-busy') === 'true') {
+      setConnection('down', '暂时读不到指标');
+      revealConsole();
+    }
   }
 }
 
 /* -------------------------------------------------------------- 渲染 */
 
+function revealConsole() {
+  if ($('console-view').getAttribute('aria-busy') !== 'true') return;
+  $('console-view').removeAttribute('aria-busy');
+  $('boot')?.remove();
+}
+
+function scheduleStatusRender() {
+  if (!state.status || state.statusFrame || document.hidden || $('console-view').hidden) return;
+  state.statusFrame = requestAnimationFrame(() => {
+    state.statusFrame = 0;
+    if (!document.hidden) {
+      render(state.status);
+      revealConsole();
+    }
+  });
+}
+
+function queueStatus(status) {
+  if (!status || $('console-view').hidden) return;
+  state.status = status;
+  state.statusRevision += 1;
+  scheduleStatusRender();
+}
+
+document.addEventListener('visibilitychange', scheduleStatusRender);
+
 function render(status) {
   if (!status) return;
-  state.status = status;
 
   const host = status.host || {};
-  $('host-name').textContent = 'Rock 5B+ 控制台';
-  $('host-detail').textContent = [
+  setText($('host-detail'), [
     host.hostname,
     host.osName,
     host.kernel ? host.kernel.split(' ').slice(0, 3).join(' ') : null,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' · '));
 
   const interval = $('sidebar-interval');
   if (interval) {
-    interval.textContent = Number.isFinite(status.cpu?.sampleIntervalMs)
+    setText(interval, Number.isFinite(status.cpu?.sampleIntervalMs)
       ? `${Math.round(status.cpu.sampleIntervalMs)} ms`
-      : '--';
+      : '--');
   }
 
   renderStream(status);
@@ -387,8 +455,9 @@ function renderStream(status) {
 
   const streaming = Boolean(stream.streaming);
   const running = Boolean(stream.running);
-  badge.dataset.state = streaming ? 'active' : 'inactive';
-  badge.textContent = streaming ? '串流中' : (running ? '已启动' : '未运行');
+  const badgeState = streaming ? 'active' : 'inactive';
+  if (badge.dataset.state !== badgeState) badge.dataset.state = badgeState;
+  setText(badge, streaming ? '串流中' : (running ? '已启动' : '未运行'));
 
   const rows = [];
 
@@ -542,22 +611,45 @@ function fmtClockOnly(ms) {
 /**
  * 渲染「今天 / 昨天 / 前天」三条 24 小时时间线（每天 00:00 → 次日 00:00）。
  */
+const dailySegmentViews = new Map();
+
 function renderDailySegments(daily, fallback) {
   const block = $('seg-block');
   const host = $('seg-days');
   if (!block || !host) return;
   const list = Array.isArray(daily) ? daily.filter((day) => Array.isArray(day.segments) && day.segments.length > 0) : [];
+  const days = new Set(list.map((day) => day.dayStart));
+  for (const [date, view] of dailySegmentViews) {
+    if (!days.has(date)) {
+      view.wrap.remove();
+      dailySegmentViews.delete(date);
+    }
+  }
   if (list.length === 0) {
-    block.hidden = true;
-    host.replaceChildren();
+    if (!block.hidden) block.hidden = true;
     if (Array.isArray(fallback) && fallback.length > 0 && $('seg-timeline')) renderSegments(fallback);
     return;
   }
-  block.hidden = false;
-  host.replaceChildren();
-  for (const day of list) {
-    host.append(buildDayBlock(day));
-  }
+  if (block.hidden) block.hidden = false;
+  list.forEach((day, index) => {
+    let view = dailySegmentViews.get(day.dayStart);
+    if (!view) {
+      view = buildDayBlock(day.dayStart);
+      dailySegmentViews.set(day.dayStart, view);
+    }
+    const label = dayLabel(day.dayStart);
+    if (view.name.textContent !== label) {
+      view.name.textContent = label;
+      view.summary.setAttribute('aria-label', `${label}（${view.date.textContent}）的时段明细`);
+    }
+    const signature = JSON.stringify(day.segments);
+    if (view.signature !== signature) {
+      updateDayBlock(view, day);
+      view.signature = signature;
+    }
+    const next = host.children[index] || null;
+    if (next !== view.wrap) host.insertBefore(view.wrap, next);
+  });
 }
 
 function shortResolution(resolution) {
@@ -597,13 +689,28 @@ function splitByFolds(startMs, endMs) {
   return parts;
 }
 
-function buildDayTimeline(day) {
-  const host = document.createElement('div');
-  host.className = 'seg-timeline';
+function segmentDescription(seg) {
+  const range = `${fmtClockOnly(seg.startMs)} – ${fmtClockOnly(seg.endMs)}`;
+  const facts = [`${seg.sessionCount} 段 · ${fmtDuration(seg.streamSeconds)}`];
+  if (Number.isFinite(seg.avgBitrateKbps) && seg.avgBitrateKbps > 0) {
+    facts.push(`${shortResolution(seg.resolution)} · ${Math.round(seg.avgBitrateKbps / 1000)}Mbps`);
+  }
+  if (Number.isFinite(seg.droppedFrames)) {
+    const rate = Number.isFinite(seg.droppedRate) ? `（${seg.droppedRate}%）` : '';
+    facts.push(`丢帧 ${seg.droppedFrames}${rate}`);
+  }
+  if (Number.isFinite(seg.trafficMB) && seg.trafficMB > 0) {
+    facts.push(`流量约 ${seg.trafficMB >= 1024 ? `${(seg.trafficMB / 1024).toFixed(1)} GB` : `${seg.trafficMB} MB`}`);
+  }
+  if (seg.disconnects > 0) facts.push(`断联 ${seg.disconnects} 次`);
+  return [range, ...facts];
+}
+
+function renderDayTimeline(host, day, descriptions) {
   const track = document.createElement('div');
   track.className = 'seg-track seg-track-day';
 
-  const addBar = (startOff, endOff, seg) => {
+  const addBar = (startOff, endOff, tip) => {
     const bar = document.createElement('span');
     bar.className = 'seg-bar';
     const left = (mapActive(startOff) / ACTIVE_MS) * 100;
@@ -613,30 +720,16 @@ function buildDayTimeline(day) {
     const leftNum = Number(left.toFixed(2));
     if (leftNum > 80) bar.classList.add('seg-bar--right');
     else if (leftNum < 6) bar.classList.add('seg-bar--left');
-    const lines = [
-      `${fmtClockOnly(seg.startMs)} – ${fmtClockOnly(seg.endMs)}`,
-      `${seg.sessionCount} 段 · ${fmtDuration(seg.streamSeconds)}`,
-    ];
-    if (Number.isFinite(seg.avgBitrateKbps) && seg.avgBitrateKbps > 0) {
-      lines.push(`${shortResolution(seg.resolution)} · ${Math.round(seg.avgBitrateKbps / 1000)}Mbps`);
-    }
-    if (Number.isFinite(seg.droppedFrames)) {
-      const rate = Number.isFinite(seg.droppedRate) ? `（${seg.droppedRate}%）` : '';
-      lines.push(`丢帧 ${seg.droppedFrames}${rate}`);
-    }
-    if (Number.isFinite(seg.trafficMB) && seg.trafficMB > 0) {
-      lines.push(`流量约 ${seg.trafficMB >= 1024 ? `${(seg.trafficMB / 1024).toFixed(1)} GB` : `${seg.trafficMB} MB`}`);
-    }
-    if (seg.disconnects > 0) lines.push(`断联 ${seg.disconnects} 次`);
-    bar.dataset.tip = lines.join('\n');
+    bar.dataset.tip = tip;
     track.append(bar);
   };
 
-  for (const seg of day.segments) {
+  day.segments.forEach((seg, index) => {
+    const tip = descriptions[index].join('\n');
     for (const [a, b] of splitByFolds(seg.startMs - day.dayStart, seg.endMs - day.dayStart)) {
-      addBar(a, b, seg);
+      addBar(a, b, tip);
     }
-  }
+  });
 
   // 隐藏区间标记（斜纹 + 悬停说明）
   for (const [fs, fe] of FOLD_RANGES) {
@@ -646,8 +739,6 @@ function buildDayTimeline(day) {
     fold.dataset.tip = `${fmtClockOnly(day.dayStart + fs)} – ${fmtClockOnly(day.dayStart + fe)} 已折叠（上课时段不串流）`;
     track.append(fold);
   }
-
-  host.append(track);
 
   const scale = document.createElement('div');
   scale.className = 'seg-scale seg-scale-day';
@@ -665,11 +756,10 @@ function buildDayTimeline(day) {
     if (m.muted) span.className = 'seg-scale-hide';
     scale.append(span);
   }
-  host.append(scale);
-  return host;
+  host.replaceChildren(track, scale);
 }
 
-function buildDayBlock(day) {
+function buildDayBlock(dayStart) {
   const wrap = document.createElement('div');
   wrap.className = 'seg-day';
 
@@ -677,21 +767,48 @@ function buildDayBlock(day) {
   head.className = 'seg-day-head';
   const name = document.createElement('span');
   name.className = 'seg-day-name';
-  name.textContent = dayLabel(day.dayStart);
   const date = document.createElement('span');
   date.className = 'seg-day-date';
-  date.textContent = fmtDate(day.dayStart);
+  date.textContent = fmtDate(dayStart);
   const meta = document.createElement('span');
   meta.className = 'seg-day-meta';
-  meta.textContent = `${day.segments.length} 段 · ${fmtDuration(day.segments.reduce((sum, seg) => sum + (seg.streamSeconds || 0), 0))}`;
   head.append(name, date, meta);
-  wrap.append(head);
 
-  wrap.append(buildDayTimeline(day));
+  const timeline = document.createElement('div');
+  timeline.className = 'seg-timeline';
+  timeline.setAttribute('aria-hidden', 'true');
+  const details = document.createElement('details');
+  details.className = 'seg-details';
+  const summary = document.createElement('summary');
+  summary.textContent = '时段明细';
+  const list = document.createElement('ul');
+  list.className = 'seg-details-list';
+  list.setAttribute('role', 'list');
+  const note = document.createElement('p');
+  note.className = 'seg-details-note';
+  note.textContent = '时间轴折叠 09:00–12:00 和 14:00–18:00。';
+  details.append(summary, list, note);
+  wrap.append(head, timeline, details);
 
-  return wrap;
+  return { wrap, name, date, meta, timeline, summary, list, signature: null };
 }
 
+function updateDayBlock(view, day) {
+  const totalSeconds = day.segments.reduce((sum, seg) => sum + (seg.streamSeconds || 0), 0);
+  setText(view.meta, `${day.segments.length} 段 · ${fmtDuration(totalSeconds)}`);
+  const descriptions = day.segments.map(segmentDescription);
+  renderDayTimeline(view.timeline, day, descriptions);
+  const rows = descriptions.map(([range, ...facts]) => {
+    const row = document.createElement('li');
+    const time = document.createElement('strong');
+    time.textContent = range;
+    const note = document.createElement('span');
+    note.textContent = facts.join(' · ');
+    row.append(time, note);
+    return row;
+  });
+  view.list.replaceChildren(...rows);
+}
 
 /**
  * 渲染「今日时段」表格：每行一个时间段，从早到晚排列。
@@ -744,9 +861,9 @@ function renderSegments(segments) {
 function renderCpu(status) {
   const cpu = status.cpu || {};
   const total = $('cpu-total');
-  total.textContent = fmtPercent(cpu.usagePercent);
+  setText(total, fmtPercent(cpu.usagePercent));
   setBar('cpu-bar', cpu.usagePercent);
-  total.parentElement.dataset.level = levelFor(cpu.usagePercent, 75, 92) || '';
+  setMetricLevel(total.parentElement, cpu.usagePercent, 75, 92);
 
   const container = $('cpu-cores');
   const usages = cpu.coreUsagePercent || [];
@@ -764,9 +881,12 @@ function renderCpu(status) {
   usages.forEach((usage, index) => {
     const cell = container.children[index];
     const bar = cell.firstChild;
-    bar.style.height = `${Math.min(100, Math.max(0, usage || 0))}%`;
-    bar.style.background = Number.isFinite(usage) && usage >= 85 ? 'var(--bad)' : '';
-    cell.title = `CPU${index}：${fmtPercent(usage)}%`;
+    const height = `${Math.min(100, Math.max(0, usage || 0))}%`;
+    const background = Number.isFinite(usage) && usage >= 85 ? 'var(--bad)' : '';
+    const title = `CPU${index}：${fmtPercent(usage)}%`;
+    if (bar.style.height !== height) bar.style.height = height;
+    if (bar.style.background !== background) bar.style.background = background;
+    if (cell.title !== title) cell.title = title;
   });
 
   const policies = (cpu.policies || []).map((policy) => {
@@ -785,8 +905,8 @@ function renderCpu(status) {
 function renderThermal(status) {
   const thermal = status.thermal || {};
   const max = $('thermal-max');
-  max.textContent = fmtPercent(thermal.maxCelsius, 1);
-  max.parentElement.dataset.level = levelFor(thermal.maxCelsius, 65, 78) || '';
+  setText(max, fmtPercent(thermal.maxCelsius, 1));
+  setMetricLevel(max.parentElement, thermal.maxCelsius, 65, 78);
   fillFacts($('thermal-facts'), (thermal.zones || []).map((zone) => [
     THERMAL_LABELS[zone.type] || zone.type,
     zone.celsius === null ? '不可用' : `${zone.celsius} °C`,
@@ -796,9 +916,9 @@ function renderThermal(status) {
 function renderMemory(status) {
   const memory = status.memory || {};
   const used = $('mem-used');
-  used.textContent = fmtPercent(memory.usedPercent);
+  setText(used, fmtPercent(memory.usedPercent));
   setBar('mem-bar', memory.usedPercent);
-  used.parentElement.dataset.level = levelFor(memory.usedPercent, 80, 92) || '';
+  setMetricLevel(used.parentElement, memory.usedPercent, 80, 92);
   fillFacts($('mem-facts'), [
     ['总计', fmtBytes(memory.totalBytes)],
     ['已用', Number.isFinite(memory.totalBytes) && Number.isFinite(memory.availableBytes)
@@ -812,21 +932,28 @@ function renderMemory(status) {
 function renderDisk(status) {
   const disks = status.disks || [];
   const root = disks.find((disk) => disk.mount === '/') || disks[0];
+  const used = $('disk-used');
   if (!root || root.error) {
-    $('disk-used').textContent = '--';
+    setText(used, '--');
+    setBar('disk-bar', null);
+    setMetricLevel(used.parentElement, null, 80, 92);
     fillFacts($('disk-facts'), [['状态', '不可用']]);
     return;
   }
-  const used = $('disk-used');
-  used.textContent = fmtPercent(root.usedPercent);
+  setText(used, fmtPercent(root.usedPercent));
   setBar('disk-bar', root.usedPercent);
-  used.parentElement.dataset.level = levelFor(root.usedPercent, 80, 92) || '';
+  setMetricLevel(used.parentElement, root.usedPercent, 80, 92);
   fillFacts($('disk-facts'), [
     ['挂载点', root.mount],
     ['已用', fmtBytes(root.usedBytes)],
     ['可用', fmtBytes(root.freeBytes)],
     ['总计', fmtBytes(root.totalBytes)],
   ]);
+}
+
+function setMetricLevel(node, value, warn, danger) {
+  const level = levelFor(value, warn, danger) || '';
+  if (node.dataset.level !== level) node.dataset.level = level;
 }
 
 const NET_KIND_LABELS = {
@@ -837,7 +964,8 @@ const NET_KIND_LABELS = {
   virtual: '本地虚拟',
 };
 
-const NET_KIND_ORDER = ['wired', 'wireless', 'zerotier', 'other', 'virtual'];
+const NET_KIND_RANK = { wired: 0, wireless: 1, zerotier: 2, other: 3 };
+let networkShape;
 
 function renderNetwork(status) {
   const tbody = $('net-tbody');
@@ -847,10 +975,9 @@ function renderNetwork(status) {
   const visible = all.filter((item) => item.kind !== 'virtual');
   const hidden = all.filter((item) => item.kind === 'virtual');
 
-  const kindRank = { wired: 0, wireless: 1, zerotier: 2, other: 3 };
   visible.sort((a, b) => {
-    const ra = kindRank[a.kind] ?? 9;
-    const rb = kindRank[b.kind] ?? 9;
+    const ra = NET_KIND_RANK[a.kind] ?? 9;
+    const rb = NET_KIND_RANK[b.kind] ?? 9;
     return ra - rb || a.name.localeCompare(b.name);
   });
 
@@ -861,64 +988,59 @@ function renderNetwork(status) {
     return td;
   };
 
-  tbody.replaceChildren();
-
-  for (const item of visible) {
-    const row = document.createElement('tr');
-
-    const nameCell = document.createElement('td');
-    const name = document.createElement('div');
-    name.className = 'iface-name';
-    name.textContent = item.name;
-    const kind = document.createElement('div');
-    kind.className = 'iface-kind iface-kind-' + (item.kind || 'other');
-    kind.textContent = NET_KIND_LABELS[item.kind] || item.kind || '其他';
-    nameCell.append(name, kind);
-
+  const shape = JSON.stringify([visible.map(item => [item.kind, item.name]), hidden.length]);
+  if (networkShape !== shape) {
+    const fragment = document.createDocumentFragment();
+    for (const item of visible) {
+      const row = document.createElement('tr');
+      const nameCell = document.createElement('td');
+      const name = document.createElement('div');
+      name.className = 'iface-name';
+      name.textContent = item.name;
+      const kind = document.createElement('div');
+      kind.className = 'iface-kind iface-kind-' + (item.kind || 'other');
+      kind.textContent = NET_KIND_LABELS[item.kind] || item.kind || '其他';
+      nameCell.append(name, kind);
+      row.append(nameCell, makeCell('addr', ''), makeCell('addr addr-v6', ''),
+        makeCell('rate rate-down', ''), makeCell('rate rate-up', ''));
+      fragment.append(row);
+    }
+    if (visible.length === 0) {
+      const row = document.createElement('tr');
+      const cell = makeCell('net-empty', '暂无网卡数据');
+      cell.colSpan = 5;
+      row.append(cell);
+      fragment.append(row);
+    }
+    if (hidden.length > 0) {
+      const row = document.createElement('tr');
+      row.className = 'net-virtual-row';
+      const cell = makeCell('', `${hidden.length} 个本地虚拟网卡已折叠（docker / bridge / veth，无需关注）`);
+      cell.colSpan = 5;
+      row.append(cell);
+      fragment.append(row);
+    }
+    tbody.replaceChildren(fragment);
+    networkShape = shape;
+  }
+  visible.forEach((item, index) => {
+    const cells = tbody.rows[index].cells;
     const addresses = item.addresses || {};
-    const v4Text = (addresses.ipv4 || []).join('\n') || '—';
-    const v6Text = (addresses.ipv6 || []).join('\n') || '—';
-
+    setText(cells[1], (addresses.ipv4 || []).join('\n') || '—');
+    setText(cells[2], (addresses.ipv6 || []).join('\n') || '—');
     const errors = (item.rxErrors || 0) + (item.txErrors || 0);
     const downText = errors > 0
       ? `${fmtRate(item.rxBytesPerSecond)}（错 ${errors}）`
       : fmtRate(item.rxBytesPerSecond);
-
-    row.append(
-      nameCell,
-      makeCell('addr', v4Text),
-      makeCell('addr addr-v6', v6Text),
-      makeCell('rate rate-down', downText),
-      makeCell('rate rate-up', fmtRate(item.txBytesPerSecond)),
-    );
-    tbody.append(row);
-  }
-
-  if (visible.length === 0) {
-    const row = document.createElement('tr');
-    const cell = document.createElement('td');
-    cell.colSpan = 5;
-    cell.className = 'net-empty';
-    cell.textContent = '暂无网卡数据';
-    row.append(cell);
-    tbody.append(row);
-  }
-
-  if (hidden.length > 0) {
-    const row = document.createElement('tr');
-    row.className = 'net-virtual-row';
-    const cell = document.createElement('td');
-    cell.colSpan = 5;
-    cell.textContent = `${hidden.length} 个本地虚拟网卡已折叠（docker / bridge / veth，无需关注）`;
-    row.append(cell);
-    tbody.append(row);
-  }
+    setText(cells[3], downText);
+    setText(cells[4], fmtRate(item.txBytesPerSecond));
+  });
 
   const note = $('net-note');
   if (note) {
     const zeroTier = status.stream && status.stream.zeroTierAddress;
     if (zeroTier) {
-      note.textContent = `ZeroTier 虚拟地址：${zeroTier}`;
+      setText(note, `ZeroTier 虚拟地址：${zeroTier}`);
       note.hidden = false;
     } else {
       note.hidden = true;
@@ -926,6 +1048,7 @@ function renderNetwork(status) {
   }
 }
 
+let coreShape;
 function renderAccelerators(status) {
   const rows = [];
   const coreGroups = [];
@@ -941,19 +1064,21 @@ function renderAccelerators(status) {
   }
   fillFacts($('devfreq-facts'), rows.length ? rows : [['状态', '暂无数据']]);
 
-  const facts = $('devfreq-facts');
-  facts.querySelectorAll('.core-loads').forEach((line) => line.remove());
-  for (const group of coreGroups) {
-    const line = document.createElement('div');
-    line.className = 'core-loads';
-    line.setAttribute('aria-label', `${group.label} 各核利用率`);
-    for (const [index, value] of group.cores.entries()) {
-      const cell = document.createElement('span');
-      cell.textContent = `核${index}：${value}%`;
-      line.append(cell);
-    }
-    facts.append(line);
+  const container = $('devfreq-cores');
+  const shape = JSON.stringify(coreGroups.map(group => [group.label, group.cores.length]));
+  if (coreShape !== shape) {
+    container.replaceChildren(...coreGroups.map(group => {
+      const line = document.createElement('div');
+      line.className = 'core-loads';
+      line.setAttribute('aria-label', `${group.label} 各核利用率`);
+      line.append(...group.cores.map(() => document.createElement('span')));
+      return line;
+    }));
+    coreShape = shape;
   }
+  coreGroups.forEach((group, row) => group.cores.forEach((value, index) => {
+    setText(container.children[row].children[index], `核${index}：${value}%`);
+  }));
 }
 
 function renderFan(status) {
@@ -1059,15 +1184,43 @@ const SERVICE_GROUPS = [
     ],
   },
 ];
+const groupedServiceUnits = new Set(SERVICE_GROUPS.flatMap((group) => group.units));
+
+function createServiceTimeCell() {
+  const cell = document.createElement('td');
+  const detail = document.createElement('span');
+  detail.className = 'countdown';
+  detail.hidden = true;
+  cell.append(document.createTextNode(''), detail);
+  return cell;
+}
+
+function renderServiceTime(cell, time, detail) {
+  setText(cell.firstChild, time === null ? '—' : fmtNextAt(time));
+  const label = cell.lastElementChild;
+  const hidden = !detail;
+  setText(label, detail);
+  if (label.hidden !== hidden) label.hidden = hidden;
+}
 
 function renderServices(status) {
   const body = $('service-rows');
   const services = status.services || [];
-  if (services.length === 0) return;
+  if (services.length === 0) {
+    if (body.dataset.signature !== '') {
+      const row = document.createElement('tr');
+      const cell = row.insertCell();
+      cell.colSpan = 7;
+      cell.className = 'activity-empty';
+      cell.textContent = '暂无服务数据。';
+      body.replaceChildren(row);
+      body.dataset.signature = '';
+    }
+    return;
+  }
 
   // 按分组排序，未列出的单元归入「其他」
-  const known = new Set(SERVICE_GROUPS.flatMap((g) => g.units));
-  const extras = services.filter((s) => !known.has(s.unit));
+  const extras = services.filter((s) => !groupedServiceUnits.has(s.unit));
 
   const rows = [];
   for (const group of SERVICE_GROUPS) {
@@ -1118,8 +1271,8 @@ function renderServices(status) {
         const memoryCell = document.createElement('td');
         memoryCell.className = 'service-memory';
         const timerCell = document.createElement('td');
-        const lastCell = document.createElement('td');
-        const nextCell = document.createElement('td');
+        const lastCell = createServiceTimeCell();
+        const nextCell = createServiceTimeCell();
         const actionCell = document.createElement('td');
 
         const button = document.createElement('button');
@@ -1141,85 +1294,47 @@ function renderServices(status) {
   }
 
   // 更新内容（按单元名定位，跳过分组行）
-  const serviceRows = [...body.querySelectorAll('tr[data-unit]')];
-  for (const tr of serviceRows) {
+  const now = Date.now();
+  for (const tr of body.querySelectorAll('tr[data-unit]')) {
     const unit = tr.dataset.unit;
     const service = services.find((s) => s.unit === unit);
     if (!service) continue;
 
     const nameCell = tr.children[0];
-    nameCell.textContent = unitLabel(service.unit);
-    nameCell.title = service.unit;
+    setText(nameCell, unitLabel(service.unit));
+    if (nameCell.title !== unit) nameCell.title = unit;
 
     const badge = tr.children[1].firstChild;
-    badge.dataset.state = service.error ? 'unknown' : service.active || 'unknown';
-    badge.textContent = service.error ? '查询失败' : stateLabel(service.active);
+    const badgeState = service.error ? 'unknown' : service.active || 'unknown';
+    if (badge.dataset.state !== badgeState) badge.dataset.state = badgeState;
+    setText(badge, service.error ? '查询失败' : stateLabel(service.active));
     // 整行也带上状态，styles.css 的 tbody tr[data-state="…"] 才能画出左侧色条
-    tr.dataset.state = badge.dataset.state;
+    if (tr.dataset.state !== badgeState) tr.dataset.state = badgeState;
 
     const memoryCell = tr.children[2];
-    memoryCell.textContent = service.memory ? formatMemory(service.memory) : '—';
-    memoryCell.title = service.memory ? `${service.memory} 字节` : '无内存数据';
+    setText(memoryCell, service.memory ? formatMemory(service.memory) : '—');
+    const memoryTitle = service.memory ? `${service.memory} 字节` : '无内存数据';
+    if (memoryCell.title !== memoryTitle) memoryCell.title = memoryTitle;
 
     const timerCell = tr.children[3];
     const lastCell = tr.children[4];
     const nextCell = tr.children[5];
     const timer = service.timer;
-    if (timer) {
-      // 定时器：显示触发计划、上次触发与下次触发
-      timerCell.textContent = timer.calendar && timer.calendar.length > 0
-        ? timer.calendar.join(' / ')
-        : '周期';
+    const plan = timer ? (timer.calendar?.length ? timer.calendar.join(' / ') : '周期') : '—';
+    setText(timerCell, plan);
+    // 普通服务优先显示同名 timer 的触发时间，定时器则显示自身计划。
+    const lastRaw = timer ? timer.last : service.lastRun || service.since;
+    const lastAt = parseSystemdTime(lastRaw);
+    const elapsed = lastAt === null ? -1 : Math.floor((now - lastAt) / 1000);
+    renderServiceTime(lastCell, lastAt, !timer && elapsed >= 0 ? `${fmtDuration(elapsed)}前` : '');
+    const lastTitle = lastAt === null ? '' : String(lastRaw);
+    if (lastCell.title !== lastTitle) lastCell.title = lastTitle;
+    const nextAt = parseSystemdTime(timer?.next || service.nextRun);
+    renderServiceTime(nextCell, nextAt, nextAt === null ? '' : fmtCountdown(nextAt - now));
 
-      const lastAt = parseSystemdTime(timer.last);
-      lastCell.textContent = lastAt ? fmtNextAt(lastAt) : '—';
-      lastCell.title = timer.last || '';
-
-      const nextAt = parseSystemdTime(timer.next || service.nextRun);
-      if (nextAt) {
-        const remain = nextAt - Date.now();
-        nextCell.textContent = fmtNextAt(nextAt);
-        const countdown = document.createElement('span');
-        countdown.className = 'countdown';
-        countdown.textContent = fmtCountdown(remain);
-        nextCell.append(countdown);
-      } else {
-        nextCell.textContent = '—';
-      }
-    } else {
-      // 普通服务：优先显示同名 timer 的上次触发时间（oneshot 的真实运行时刻）
-      timerCell.textContent = '—';
-      const runSource = service.lastRun || service.since;
-      const sinceAt = parseSystemdTime(runSource);
-      if (sinceAt) {
-        lastCell.textContent = fmtNextAt(sinceAt);
-        lastCell.title = runSource;
-        const elapsed = Math.floor((Date.now() - sinceAt) / 1000);
-        if (elapsed >= 0) {
-          const label = document.createElement('span');
-          label.className = 'countdown';
-          label.textContent = `${fmtDuration(elapsed)}前`;
-          lastCell.append(label);
-        }
-      } else {
-        lastCell.textContent = '—';
-      }
-
-      // oneshot 服务：若有关联 timer，显示它的下次触发时间
-      const nextAt = parseSystemdTime(service.nextRun);
-      if (nextAt) {
-        const remain = nextAt - Date.now();
-        nextCell.textContent = fmtNextAt(nextAt);
-        const countdown = document.createElement('span');
-        countdown.className = 'countdown';
-        countdown.textContent = fmtCountdown(remain);
-        nextCell.append(countdown);
-      } else {
-        nextCell.textContent = '—';
-      }
-    }
-
-    tr.children[6].firstChild.hidden = Boolean(service.error);
+    const button = tr.children[6].firstChild;
+    const hidden = Boolean(service.error);
+    if (button.hidden !== hidden) button.hidden = hidden;
   }
 }
 
@@ -1227,9 +1342,10 @@ function renderServices(status) {
 
 function fillLogUnits(status) {
   const select = $('log-unit');
-  if (select.dataset.filled === '1') return;
   const units = (status.services || []).map((service) => service.unit);
-  if (units.length === 0) return;
+  const signature = JSON.stringify(units);
+  if (select.dataset.units === signature) return;
+  const previous = select.value;
   const none = document.createElement('option');
   none.value = '';
   none.textContent = '无';
@@ -1242,8 +1358,9 @@ function fillLogUnits(status) {
     option.title = unit;
     return option;
   }));
-  select.dataset.filled = '1';
-  select.value = '';
+  select.dataset.units = signature;
+  if (units.includes(previous)) select.value = previous;
+  else if (previous) clearLogView();
 }
 
 function showLogs(unit) {
@@ -1264,8 +1381,10 @@ function showClearedHint() {
   list.append(empty);
 }
 
+let activityRequest;
 async function loadActivity() {
   const unit = $('log-unit').value;
+  activityRequest?.abort();
 
   // 「无」选项 或 清屏态：不拉取，只显示提示
   if (!unit || state.activityCleared) {
@@ -1274,17 +1393,23 @@ async function loadActivity() {
   }
 
   const list = $('activity-list');
+  const request = new AbortController();
+  activityRequest = request;
   try {
-    const data = await api(`/api/activity?unit=${encodeURIComponent(unit)}&lines=${$('log-lines').value}`);
+    const data = await api(`/api/activity?unit=${encodeURIComponent(unit)}&lines=${$('log-lines').value}`, { signal: request.signal });
+    if (request.signal.aborted) return;
     state.activity = data;
     renderActivity(data);
   } catch (error) {
+    if (request.signal.aborted) return;
     state.activity = null;
     list.replaceChildren();
     const item = document.createElement('li');
     item.className = 'activity-empty';
     item.textContent = `读取服务活动失败：${error.message}`;
     list.append(item);
+  } finally {
+    if (activityRequest === request) activityRequest = null;
   }
 }
 
@@ -1364,7 +1489,8 @@ $('log-refresh').addEventListener('click', () => {
 });
 
 // 清屏：停掉自动刷新、下拉框回到「无」、清空列表
-$('log-clear').addEventListener('click', () => {
+function clearLogView() {
+  activityRequest?.abort();
   if (state.logTimer) {
     clearInterval(state.logTimer);
     state.logTimer = null;
@@ -1384,7 +1510,8 @@ $('log-clear').addEventListener('click', () => {
   $('activity-stats').textContent = '';
 
   showClearedHint();
-});
+}
+$('log-clear').addEventListener('click', clearLogView);
 $('log-unit').addEventListener('change', () => {
   const unit = $('log-unit').value;
   // 选「无」= 清屏态，选具体服务 = 正常加载
@@ -1409,7 +1536,7 @@ $('log-auto').addEventListener('change', (event) => {
     state.activityCleared = false;
     loadActivity();
     state.logTimer = setInterval(() => {
-      if (!document.hidden) loadActivity();
+      if (!document.hidden && !activityRequest) loadActivity();
     }, 5000);
   }
 });
@@ -1486,33 +1613,37 @@ async function ensureTerminal() {
   }
   const xterm = window.RockConsoleXterm;
   if (!xterm) throw new Error('终端组件未加载。');
+  const palette = getComputedStyle(document.documentElement);
+  const themeColor = (name) => palette.getPropertyValue(`--hanlin-${name}`).trim();
+  const paper = themeColor('paper');
+  const ink = themeColor('ink');
   const terminal = new xterm.Terminal({
     cursorBlink: true,
     fontSize: state.fontSize,
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace',
     scrollback: 5000,
     theme: {
-      background: '#f8fbf9',
-      foreground: '#1c2b2a',
-      cursor: '#4d7572',
-      cursorAccent: '#f8fbf9',
-      selectionBackground: 'rgba(77, 117, 114, .18)',
-      black: '#1c2b2a',
-      red: '#b5473f',
-      green: '#4d7572',
-      yellow: '#a56213',
-      blue: '#3f6e8c',
+      background: paper,
+      foreground: ink,
+      cursor: themeColor('accent-ink'),
+      cursorAccent: paper,
+      selectionBackground: themeColor('pressed'),
+      black: ink,
+      red: themeColor('danger-ink'),
+      green: themeColor('success-ink'),
+      yellow: themeColor('warning-ink'),
+      blue: '#365c7a',
       magenta: '#7a4a78',
-      cyan: '#3f8a79',
-      white: '#e8f1ec',
-      brightBlack: '#5f7573',
-      brightRed: '#c85a52',
-      brightGreen: '#3f8a79',
-      brightYellow: '#c07a1c',
-      brightBlue: '#3a76a8',
-      brightMagenta: '#95588f',
-      brightCyan: '#3f9385',
-      brightWhite: '#1c2b2a',
+      cyan: '#34716a',
+      white: themeColor('ink-soft'),
+      brightBlack: themeColor('muted'),
+      brightRed: themeColor('accent-ink'),
+      brightGreen: '#397553',
+      brightYellow: '#8f611b',
+      brightBlue: '#32679a',
+      brightMagenta: '#8a477c',
+      brightCyan: '#31736e',
+      brightWhite: themeColor('ink-strong'),
     },
   });
   const fitAddon = new xterm.FitAddon();
@@ -1706,12 +1837,37 @@ function applyFontSize(delta) {
   }
 }
 
+let fullscreenBackground = [];
+
 function toggleTerminalFullscreen(force) {
   const card = document.querySelector('.terminal-card');
   if (!card) return;
-  const next = typeof force === 'boolean' ? force : !card.classList.contains('fullscreen');
+  const isFullscreen = card.classList.contains('fullscreen');
+  const next = typeof force === 'boolean' ? force : !isFullscreen;
+  if (isFullscreen === next) return;
   card.classList.toggle('fullscreen', next);
-  setTimeout(fitTerminal, 80);
+  document.body.classList.toggle('terminal-expanded', next);
+  const button = $('terminal-fullscreen');
+  button.textContent = next ? '退出全屏' : '全屏';
+  button.setAttribute('aria-pressed', String(next));
+  if (next) {
+    fullscreenBackground = Array.from(document.querySelectorAll(
+      '#console-view > header, #console-view > .skip-link, .shell > .sidebar, '
+      + '#console-content > section:not(#section-terminal), #section-terminal > .section-head',
+    )).filter((element) => !element.inert);
+    for (const element of fullscreenBackground) element.inert = true;
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-label', '终端全屏');
+  } else {
+    for (const element of fullscreenBackground) element.inert = false;
+    fullscreenBackground = [];
+    card.removeAttribute('role');
+    card.removeAttribute('aria-modal');
+    card.removeAttribute('aria-label');
+  }
+  button.focus({ preventScroll: true });
+  requestAnimationFrame(fitTerminal);
 }
 
 $('terminal-local').addEventListener('click', () => {
@@ -1719,6 +1875,7 @@ $('terminal-local').addEventListener('click', () => {
   state.localActive = state.localInputEnabled;
   state.localLine = '';
   $('terminal-local').classList.toggle('active', state.localInputEnabled);
+  $('terminal-local').setAttribute('aria-pressed', String(state.localInputEnabled));
   $('terminal-local').title = state.localInputEnabled
     ? '本地输入：按键先在本地显示，回车时整行发送'
     : '实时输入：每个按键立即发送到开发板';
@@ -1729,8 +1886,11 @@ $('terminal-font-dec').addEventListener('click', () => applyFontSize(-1));
 $('terminal-font-inc').addEventListener('click', () => applyFontSize(1));
 $('terminal-fullscreen').addEventListener('click', () => toggleTerminalFullscreen());
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') toggleTerminalFullscreen(false);
-});
+  if (event.key !== 'Escape' || !document.body.classList.contains('terminal-expanded')) return;
+  event.preventDefault();
+  event.stopPropagation();
+  toggleTerminalFullscreen(false);
+}, true);
 
 let resizeTimer = null;
 window.addEventListener('resize', () => {
@@ -1769,10 +1929,17 @@ window.addEventListener('resize', () => {
   const sections = items
     .map((item) => document.getElementById(item.dataset.target))
     .filter(Boolean);
+  if (!sections.length) return;
+  let activeId = items.find((item) => item.classList.contains('active'))?.dataset.target;
 
   const activate = (targetId) => {
+    if (targetId === activeId) return;
+    activeId = targetId;
     for (const item of items) {
-      item.classList.toggle('active', item.dataset.target === targetId);
+      const active = item.dataset.target === targetId;
+      item.classList.toggle('active', active);
+      if (active) item.setAttribute('aria-current', 'location');
+      else item.removeAttribute('aria-current');
     }
   };
 
@@ -1781,17 +1948,33 @@ window.addEventListener('resize', () => {
       const section = document.getElementById(item.dataset.target);
       if (!section) return;
       activate(item.dataset.target);
-      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      section.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth', block: 'start' });
     });
   }
 
-  if ('IntersectionObserver' in window && sections.length > 0) {
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (visible) activate(visible.target.id);
-    }, { rootMargin: '-68px 0px -55% 0px', threshold: [0.1, 0.35] });
-    for (const section of sections) observer.observe(section);
+  let frame = 0;
+  function update() {
+    frame = 0;
+    if ($('console-view').hidden) return;
+    const scrollMargin = parseFloat(getComputedStyle(sections[0]).scrollMarginTop);
+    const readingLine = Math.max(scrollMargin + 8, Math.min(180, window.innerHeight * .22));
+    let current = sections[0];
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top > readingLine) break;
+      current = section;
+    }
+    if (window.scrollY > 0 && document.documentElement.scrollHeight - window.scrollY - window.innerHeight <= 2) {
+      current = sections.at(-1);
+    }
+    activate(current.id);
   }
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  if ('ResizeObserver' in window) new ResizeObserver(schedule).observe($('console-content'));
 })();
