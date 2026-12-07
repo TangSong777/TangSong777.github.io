@@ -75,6 +75,7 @@ function send(res, status, body, contentType = 'application/json; charset=utf-8'
   res.writeHead(status, {
     'Content-Type': contentType,
     'Cache-Control': 'no-store',
+    'X-Robots-Tag': 'noindex, nofollow',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'SAMEORIGIN',
     'Referrer-Policy': 'no-referrer',
