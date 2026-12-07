@@ -109,6 +109,21 @@ mathjax:
   append_css: false
   every_page: true
 
+# RSS / Atom 订阅
+# 由 hexo-generator-feed 在构建期生成 /atom.xml，读者可用任意阅读器订阅。
+# content: true 输出全文（技术笔记篇幅适中，全文订阅体验更好）；
+# limit: 20 只保留最近 20 篇，避免 atom.xml 越来越大。
+feed:
+  type: atom
+  path: atom.xml
+  limit: 20
+  content: true
+  hub:
+  content_limit: 400
+  content_limit_delim: ' '
+  order_by: -date
+  icon: /images/favicon-blog.svg
+
 # Deployment
 ## Docs: https://hexo.io/docs/one-command-deployment
 deploy:

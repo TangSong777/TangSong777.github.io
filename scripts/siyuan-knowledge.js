@@ -142,12 +142,15 @@ const searchJsVersion = hashOf('source/js/site-search.js');
 const searchStyle = `<link rel="stylesheet" href="${siteRoot}css/site-search.css?v=${searchCssVersion}">`;
 const searchScript = `<script src="${siteRoot}js/site-search.js?v=${searchJsVersion}" defer></scr` + 'ipt>';
 const faviconSvg = `<link rel="icon" type="image/svg+xml" href="${siteRoot}images/favicon-blog.svg">`;
+/* RSS/Atom 自动发现：阅读器打开任意页面都能自己找到 /atom.xml。 */
+const feedLink = `<link rel="alternate" type="application/atom+xml" title="学习与思考" href="${siteRoot}atom.xml">`;
 const knowledge = `<script src="${siteRoot}js/siyuan-data.js?v=${dataVersion}" defer></script><script src="${siteRoot}js/siyuan-knowledge.js?v=${knowledgeVersion}" defer></script>`;
 
 ['home', 'post', 'page', 'archive', 'tag', 'category'].forEach(type => {
   hexo.extend.injector.register('body_end', shell, type);
   hexo.extend.injector.register('body_end', polishScript, type);
   hexo.extend.injector.register('head_begin', faviconSvg, type);
+  hexo.extend.injector.register('head_end', feedLink, type);
   // 搜索是全站入口，四类页面都挂上；索引 json 要等到第一次打开才拉。
   hexo.extend.injector.register('head_end', searchStyle, type);
   hexo.extend.injector.register('body_end', searchScript, type);
