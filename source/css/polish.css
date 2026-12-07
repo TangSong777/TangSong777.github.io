@@ -1115,7 +1115,7 @@ body .post-body [data-reading-level="6"] { font-size: 1em; }
   .home-collections { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
   .home-collection { padding: 13px 12px; }
   .home-collection b { font-size: 15px; height: 27px; width: 27px; }
-  .home-collection span { font-size: 11px; }
+  .home-collection span { font-size: 12px; }
   .blog-home-layout { gap: 18px; grid-template-columns: 1fr; margin-top: 25px; }
   .blog-home-section-title h2 { font-size: 23px; }
 }
