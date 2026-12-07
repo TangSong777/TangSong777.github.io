@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+# 笔记页的标签聚合页对搜索引擎价值不大，抓取预算留给正文
+Disallow: /siyuan/tags/
+Disallow: /tags/
+Disallow: /categories/
+
+Sitemap: https://blogs.yanghanlin.cn/sitemap.xml
