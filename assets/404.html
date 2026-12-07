@@ -8,17 +8,17 @@
 <link rel="stylesheet" href="/css/hanlin-series.css">
 <title>页面不存在 | 学习与思考</title>
 <style>
-  :root { font: 16px/1.65 "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; background: #f6f7fc; color: #24234d; }
+  :root { font: 16px/1.65 "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; background: var(--hanlin-canvas); color: var(--hanlin-ink); }
   * { box-sizing: border-box; }
   body { display: grid; margin: 0; min-height: 100svh; padding: 18px; place-items: center; }
-  .card { background: #eaeaff; border-radius: 18px; padding: clamp(23px, 6vw, 54px); width: min(100%, 580px); }
+  .card { background: var(--hanlin-paper); border: 1px solid var(--hanlin-edge); border-radius: 18px; padding: clamp(23px, 6vw, 54px); width: min(100%, 580px); }
   .brand { align-items: center; color: inherit; display: inline-flex; font-size: 14px; font-weight: 650; gap: 9px; margin-bottom: 20px; text-decoration: none; }
-  .code { color: #4648ab; font-size: clamp(46px, 9vw, 76px); font-weight: 750; line-height: 1; }
+  .code { color: var(--hanlin-outline); font-size: clamp(46px, 9vw, 76px); font-weight: 750; line-height: 1; }
   h1 { font-size: clamp(23px, 5vw, 36px); line-height: 1.25; margin-block: 14px; }
-  p { color: #4e5277; margin: 0; }
+  p { color: var(--hanlin-muted); margin: 0; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
-  .actions a { background: #fff; border: 1px solid #b7bee9; border-radius: var(--hanlin-control-radius, 7px); color: #363b8f; font-size: 14px; padding: 8px 12px; text-decoration: none; }
-  .actions a.primary, .actions a:hover { background: #4648ab; border-color: #4648ab; color: #fff; }
+  .actions a { background: var(--hanlin-paper); border: 1px solid var(--hanlin-accent); border-radius: var(--hanlin-control-radius, 7px); color: var(--hanlin-accent-ink); font-size: 14px; padding: 8px 12px; text-decoration: none; }
+  .actions a.primary, .actions a:hover { background: var(--hanlin-outline); border-color: var(--hanlin-outline); color: #fff; }
   :focus-visible { outline: 3px solid var(--hanlin-accent-ink, #93444d); outline-offset: 3px; }
 </style>
 </head>
