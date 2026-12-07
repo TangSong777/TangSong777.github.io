@@ -215,8 +215,11 @@
   function setupReadingTime() {
     var body = document.querySelector('body.blog-post-mode .post-body');
     if (!body) return;
-    var meta = document.querySelector('.post-meta-container');
-    if (!meta || meta.querySelector('.post-reading-time')) return;
+    var holder = document.querySelector('body.blog-post-mode .post-meta-container');
+    if (!holder || holder.querySelector('.post-reading-time')) return;
+    // 优先塞进 .post-meta 这个 flex 行里；直接 append 到 container 会自成一行，
+    // 让「· 约 N 分钟」孤零零挂在日期下面。
+    var meta = holder.querySelector('.post-meta') || holder;
 
     var text = body.innerText || '';
     var cjk = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
