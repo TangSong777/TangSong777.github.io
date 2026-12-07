@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const defaultBlogDir = path.dirname(scriptDir);
@@ -307,6 +308,59 @@ async function replaceDirectory(staged, target) {
     if (hadTarget && await exists(backup, 'directory')) await fs.rename(backup, target);
     throw error;
   }
+}
+
+// WebP 是构建期的派生产物：scripts/webp-images.js 在渲染时把 /images/siyuan/x.png
+// 换成同名的 x.webp，PNG 原位保留作回退。但本脚本用 replaceDirectory 整体替换
+// source/images/siyuan，每次从思源重新导出都会把 webp 一起删掉 —— 2026-12-07
+// 20:15 那次自动发布就把 36 个 webp 全删了，5.7 MB 的优化成果归零。
+// 这里在替换前把 PNG 仍在的旧 webp 搬回新目录，再给新出现的大 PNG 补转一份。
+const WEBP_MIN_BYTES = 20 * 1024;
+let webpToolCache = null;
+
+function webpToolAvailable() {
+  if (webpToolCache !== null) return webpToolCache;
+  const probe = spawnSync('cwebp', ['-version'], { encoding: 'utf8' });
+  webpToolCache = probe.status === 0;
+  return webpToolCache;
+}
+
+async function syncWebpAssets(staged, target) {
+  let kept = 0;
+  let encoded = 0;
+  if (!(await exists(target, 'directory'))) return { kept, encoded };
+
+  // 先回收旧 webp（PNG 仍然存在才算有效派生）
+  for (const abs of await walkFiles(target)) {
+    if (!abs.toLowerCase().endsWith('.webp')) continue;
+    const rel = path.relative(target, abs);
+    const dest = path.join(staged, rel);
+    if (await exists(dest, 'file')) continue;
+    if (!(await exists(dest.replace(/\.webp$/i, '.png'), 'file'))) continue;
+    await fs.mkdir(path.dirname(dest), { recursive: true });
+    await fs.copyFile(abs, dest);
+    kept += 1;
+  }
+
+  if (!webpToolAvailable()) return { kept, encoded };
+
+  // 再给新出现的大 PNG 补转
+  for (const abs of await walkFiles(staged)) {
+    if (!/\.(png|jpe?g)$/i.test(abs)) continue;
+    const webp = abs.replace(/\.[^.]+$/, '.webp');
+    if (await exists(webp, 'file')) continue;
+    const stat = await fs.stat(abs).catch(() => null);
+    if (!stat || stat.size < WEBP_MIN_BYTES) continue;
+    const run = spawnSync('cwebp', ['-quiet', '-q', '82', '-m', '6', abs, '-o', webp], { encoding: 'utf8' });
+    const made = await fs.stat(webp).catch(() => null);
+    if (run.status !== 0 || !made || made.size >= stat.size) {
+      await fs.rm(webp, { force: true });
+      continue;
+    }
+    encoded += 1;
+  }
+
+  return { kept, encoded };
 }
 
 async function atomicWrite(target, content) {
@@ -786,6 +840,10 @@ async function main() {
       ].join('\n');
 
       await replaceDirectory(stagedKnowledge, outputRoot);
+      const webpStats = await syncWebpAssets(stagedAssets, assetOutput);
+      if (webpStats.kept || webpStats.encoded) {
+        console.log(`[webp] 保留 ${webpStats.kept} 个、新转 ${webpStats.encoded} 个`);
+      }
       await replaceDirectory(stagedAssets, assetOutput);
       await atomicWrite(dataOutput, `window.SiyuanKnowledgeData = ${JSON.stringify(payload)};\n`);
       await atomicWrite(reportOutput, report);
