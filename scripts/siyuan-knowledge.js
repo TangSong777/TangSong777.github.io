@@ -117,6 +117,20 @@ hexo.extend.filter.register('after_render:html', (html, locals) => {
 });
 
 // 给主题自己输出的 main.css 补上同样的缓存指纹（NexT 模板不改，只在渲染结果里替换）。
+hexo.extend.filter.register('after_render:html', (html, locals) => {
+  const p = (locals && locals.path) || '';
+  const m = /^archives\/(\d{4})(?:\/(\d{2}))?\/index\.html$/.exec(p);
+  if (!m) return html;
+  const [, year, month] = m;
+  const label = month ? `${year} 年 ${Number(month)} 月归档` : `${year} 年归档`;
+  const siteName = (hexo.config.title || '').trim();
+  const title = siteName ? `${label} | ${siteName}` : label;
+  return html
+    .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+    .replace(/(property="og:title"\s+content=")[^"]*(")/, `$1${label}$2`)
+    .replace(/(name="twitter:title"\s+content=")[^"]*(")/, `$1${label}$2`);
+});
+
 hexo.extend.filter.register('after_render:html', html => html.replace(
   /(<link[^>]+href=")([^"]*?css\/main\.css)(")/gi,
   (match, head, href, tail) => (/[?&]v=/.test(href) ? match : `${head}${href}?v=${mainCssVersion}${tail}`)
