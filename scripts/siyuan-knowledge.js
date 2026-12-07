@@ -264,8 +264,17 @@ function loadDuplicateTitles() {
  * 这里给全站补一张 1200×630 的封面（source/images/og-cover.jpg，
  * 由首页 hero 的配色渲染而来），并把 twitter:card 升成大图模式。
  */
-hexo.extend.filter.register('after_render:html', html => {
+hexo.extend.filter.register('after_render:html', (html, locals) => {
   if (!html.includes('</head>')) return html;
+
+  // 0) 笔记页是内容页而不是站点入口。NexT 对 page 类型一律写 og:type=website，
+  //    分享出去会被当成一个"网站"，改成 article 让平台按文章卡片处理。
+  if (locals && typeof locals.path === 'string' && locals.path.indexOf('siyuan/') === 0) {
+    html = html.replace(
+      /<meta property="og:type" content="[^"]*">/,
+      '<meta property="og:type" content="article">'
+    );
+  }
 
   // 1) og:url 尾部的 index.html 去掉：社交平台展示和去重都按规范 URL 来，
   //    `.../2026/10/21/xxx/index.html` 与 `.../xxx/` 会被当成两个地址。
