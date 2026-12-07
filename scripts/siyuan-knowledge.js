@@ -6,6 +6,54 @@ const path = require('path');
 const siteRoot = hexo.config.root || '/';
 
 /**
+ * 笔记里的截图大多是思源自动命名的 2026-06-03_15-32-08.png，导入后 alt 就是文件名。
+ * 屏幕阅读器和图片加载失败时读出来的是一串时间戳，没有信息。
+ *
+ * 这里给这类图片补一个能读的 alt：取它前面最近的一个标题（h1–h6），
+ * 拼成「章节标题 · 截图」。已经有像样 alt 的一律不动。
+ */
+function enrichNoteImageAlt(html) {
+  const start = html.indexOf('<div class="post-body">');
+  if (start < 0) return html;
+  const head = html.slice(0, start);
+  let body = html.slice(start);
+
+  const heads = [];
+  const hRe = /<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/g;
+  let hm;
+  while ((hm = hRe.exec(body))) {
+    const text = hm[1]
+      .replace(/<[^>]+>/g, '')
+      .replace(/&[a-z#\d]+;/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (text) heads.push({ at: hm.index, text: text.slice(0, 36) });
+  }
+  if (!heads.length) return html;
+
+  const altRe = /\balt="([^"]*)"/;
+  body = body.replace(/<img\b[^>]*>/g, (tag, offset) => {
+    const am = altRe.exec(tag);
+    const alt = am ? am[1].trim() : '';
+    const isAuto = !alt
+      || /^\d{4}-\d{2}-\d{2}[_\d\-]*$/.test(alt)
+      || /^[\w\-]+\.(png|jpe?g|gif|webp)$/i.test(alt);
+    if (!isAuto) return tag;
+
+    let label = '';
+    for (const hd of heads) {
+      if (hd.at < offset) label = hd.text;
+      else break;
+    }
+    const next = label ? label + ' · 截图' : '笔记截图';
+    return tag.replace(/\balt="[^"]*"/, 'alt="' + next.replace(/"/g, '&quot;') + '"');
+  });
+
+  return head + body;
+}
+
+
+/**
  * 笔记页的 description 原本是 NexT 直接取正文前 N 字的结果，开头就是
  * 「标题：xxx 类型：笔记 状态：已完成 标签：#文档/笔记# 创建：… 来源：原创」，
  * 搜索结果和分享卡片里全是元数据，看不出这篇讲什么。
@@ -403,4 +451,10 @@ hexo.extend.filter.register('after_render:html', (html, locals) => {
   return html
     .replace(/<title>([^<|]*?)(\s*\|)/, (m, t, bar) => `<title>${t.trim()}${suffix}${bar}`)
     .replace(/(property="og:title"\s+content=")([^"]*)(")/, (m, a, t, b) => a + t + suffix + b);
+});
+
+hexo.extend.filter.register('after_render:html', (html, locals) => {
+  if (!locals || typeof locals.path !== 'string') return html;
+  if (locals.path.indexOf('siyuan/') !== 0) return html;
+  return enrichNoteImageAlt(html);
 });
