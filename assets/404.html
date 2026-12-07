@@ -31,6 +31,8 @@
   .results a:hover { background: var(--hanlin-selected); }
   .results .g { color: var(--hanlin-muted); font-size: 12px; margin-left: 7px; }
   .results .empty { color: var(--hanlin-muted); font-size: 13px; padding: 9px 2px; }
+  .results-status { color: var(--hanlin-muted); font-size: 12px; margin: 10px 0 0; }
+  .results-status:empty { display: none; }
   :focus-visible { outline: 3px solid var(--hanlin-accent-ink, #93444d); outline-offset: 3px; }
 </style>
 </head>
@@ -44,6 +46,7 @@
     <input type="search" id="search-input" placeholder="搜索笔记与文章…" aria-label="站内搜索" autocomplete="off">
     <button type="submit">搜索</button>
   </form>
+  <p class="results-status" id="search-status" role="status" aria-live="polite" aria-atomic="true"></p>
   <ul class="results" id="search-results" hidden></ul>
   <div class="actions">
     <a class="primary" href="/">回首页</a>
@@ -56,6 +59,7 @@
   var form = document.getElementById('search-form');
   var input = document.getElementById('search-input');
   var list = document.getElementById('search-results');
+  var status = document.getElementById('search-status');
   var items = null;
   var loading = null;
   function load() {
@@ -70,7 +74,7 @@
   }
   function run(q) {
     q = String(q || '').trim();
-    if (!q) { list.hidden = true; list.innerHTML = ''; return; }
+    if (!q) { list.hidden = true; list.innerHTML = ''; if (status) status.textContent = ''; return; }
     var words = q.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) { list.hidden = true; return; }
     load().then(function (all) {
@@ -83,6 +87,7 @@
         if (ok) hits.push(it);
       }
       list.innerHTML = '';
+      if (status) status.textContent = hits.length ? hits.length + ' 条结果' : '没有找到匹配的内容';
       if (!hits.length) {
         var none = document.createElement('li');
         none.className = 'empty';

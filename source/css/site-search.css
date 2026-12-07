@@ -128,6 +128,8 @@ body.site-search-open { overflow: hidden; }
 }
 
 .site-search-count { padding-bottom: 4px; }
+/* 这一行同时是 aria-live 播报区，没有结果时不该留一块空白 */
+.site-search-count:empty { display: none; }
 
 .site-search-list {
   list-style: none;
