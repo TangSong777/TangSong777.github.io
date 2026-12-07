@@ -1,0 +1,295 @@
+(function () {
+  'use strict';
+
+  /*
+   * 站内搜索：Ctrl/⌘ + K 或点右下角的放大镜打开。
+   *
+   * 索引由 scripts/search-index.js 在构建期生成，78 篇笔记约 66 KB，
+   * 所以第一次打开时才 fetch，首屏一点负担都不加。
+   *
+   * 匹配规则：
+   * - 空格分词，词之间是「与」关系（「numpy 广播」要两者都出现）
+   * - 标题命中 > 小节标题命中 > 正文命中，同权重按标题长度短的靠前
+   */
+
+  var ENDPOINT = '/search-index.json';
+  var cache = null;
+  var loading = null;
+  var items = null;
+  var overlay = null;
+  var input = null;
+  var resultBox = null;
+  var lastFocus = null;
+  var activeIndex = -1;
+
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function escapeRegExp(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function mark(text, terms) {
+    var safe = escapeHtml(text);
+    terms.forEach(function (term) {
+      if (!term) return;
+      safe = safe.replace(new RegExp('(' + escapeRegExp(escapeHtml(term)) + ')', 'gi'), '<mark>$1</mark>');
+    });
+    return safe;
+  }
+
+  function load() {
+    if (items) return Promise.resolve(items);
+    if (loading) return loading;
+    loading = fetch(ENDPOINT, { credentials: 'same-origin' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        items = (data && data.items) || [];
+        return items;
+      })
+      .catch(function () {
+        items = [];
+        return items;
+      });
+    return loading;
+  }
+
+  function score(item, terms) {
+    var title = item.t.toLowerCase();
+    var headings = (item.h || []).join(' ').toLowerCase();
+    var body = (item.s || '').toLowerCase();
+    var total = 0;
+
+    for (var i = 0; i < terms.length; i += 1) {
+      var term = terms[i];
+      if (title.indexOf(term) !== -1) total += 60;
+      else if (headings.indexOf(term) !== -1) total += 25;
+      else if (body.indexOf(term) !== -1) total += 10;
+      else return -1;
+    }
+
+    // 标题越短越可能是读者要找的那篇（「NumPy专项」优于「NumPy 学习路线汇总」）。
+    if (title.indexOf(terms[0]) !== -1) total += Math.max(0, 12 - item.t.length / 4);
+    return total;
+  }
+
+  function search(query) {
+    var terms = String(query || '')
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!terms.length) return [];
+
+    return (items || [])
+      .map(function (item) {
+        return { item: item, score: score(item, terms) };
+      })
+      .filter(function (row) {
+        return row.score > 0;
+      })
+      .sort(function (a, b) {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.item.t.localeCompare(b.item.t, 'zh-Hans-CN');
+      })
+      .slice(0, 30)
+      .map(function (row) {
+        return row.item;
+      });
+  }
+
+  function render(terms) {
+    var rows = search(terms.join(' '));
+    activeIndex = -1;
+
+    if (!terms.length) {
+      resultBox.innerHTML = '<p class="site-search-tip">输入关键词，会同时搜标题、小节标题和正文开头。</p>';
+      return;
+    }
+
+    if (!rows.length) {
+      resultBox.innerHTML = '<p class="site-search-tip">没有找到相关的内容，换个词试试。</p>';
+      return;
+    }
+
+    var html = '<p class="site-search-count">' + rows.length + ' 条结果</p><ul class="site-search-list">';
+    rows.forEach(function (item, index) {
+      var heading = '';
+      // 把命中的小节标题单独列出来，比只给正文片段更接近读者想找的东西。
+      for (var i = 0; i < (item.h || []).length; i += 1) {
+        var hit = terms.some(function (term) {
+          return item.h[i].toLowerCase().indexOf(term) !== -1;
+        });
+        if (hit) {
+          heading = item.h[i];
+          break;
+        }
+      }
+      html += '<li><a href="' + escapeHtml(item.u) + '" data-index="' + index + '">';
+      html += '<span class="site-search-title">' + mark(item.t, terms) + '</span>';
+      if (item.g) html += '<span class="site-search-group">' + escapeHtml(item.g) + '</span>';
+      if (heading) html += '<span class="site-search-heading">' + mark(heading, terms) + '</span>';
+      if (item.s) html += '<span class="site-search-excerpt">' + mark(item.s, terms) + '</span>';
+      html += '</a></li>';
+    });
+    html += '</ul>';
+    resultBox.innerHTML = html;
+  }
+
+  function moveActive(delta) {
+    var links = resultBox.querySelectorAll('.site-search-list a');
+    if (!links.length) return;
+    activeIndex = (activeIndex + delta + links.length) % links.length;
+    for (var i = 0; i < links.length; i += 1) links[i].classList.toggle('is-active', i === activeIndex);
+    links[activeIndex].scrollIntoView({ block: 'nearest' });
+  }
+
+  function close() {
+    if (!overlay) return;
+    var node = overlay;
+    overlay = null;
+    node.classList.remove('is-open');
+    document.body.classList.remove('site-search-open');
+    window.setTimeout(function () {
+      if (node.parentNode) node.parentNode.removeChild(node);
+    }, 180);
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+    lastFocus = null;
+  }
+
+  function open() {
+    if (overlay) return;
+    lastFocus = document.activeElement;
+
+    overlay = document.createElement('div');
+    overlay.className = 'site-search';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', '站内搜索');
+
+    var panel = document.createElement('div');
+    panel.className = 'site-search-panel';
+
+    var field = document.createElement('div');
+    field.className = 'site-search-field';
+
+    var icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path>';
+    field.appendChild(icon);
+
+    input = document.createElement('input');
+    input.type = 'search';
+    input.className = 'site-search-input';
+    input.placeholder = '搜索笔记标题、小节或正文…';
+    input.setAttribute('aria-label', '搜索关键词');
+    input.setAttribute('autocomplete', 'off');
+    field.appendChild(input);
+
+    var hint = document.createElement('kbd');
+    hint.className = 'site-search-kbd';
+    hint.textContent = 'Esc';
+    field.appendChild(hint);
+
+    panel.appendChild(field);
+
+    resultBox = document.createElement('div');
+    resultBox.className = 'site-search-results';
+    resultBox.innerHTML = '<p class="site-search-tip">正在载入索引…</p>';
+    panel.appendChild(resultBox);
+
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+    document.body.classList.add('site-search-open');
+    window.requestAnimationFrame(function () {
+      overlay.classList.add('is-open');
+    });
+
+    input.focus();
+
+    input.addEventListener('input', function () {
+      var terms = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (!items) render([]);
+      else render(terms);
+    });
+
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        moveActive(1);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        moveActive(-1);
+      } else if (event.key === 'Enter') {
+        var links = resultBox.querySelectorAll('.site-search-list a');
+        var target = activeIndex >= 0 ? links[activeIndex] : links[0];
+        if (target) {
+          event.preventDefault();
+          window.location.href = target.getAttribute('href');
+        }
+      }
+    });
+
+    overlay.addEventListener('click', function (event) {
+      if (event.target === overlay) close();
+    });
+
+    load().then(function () {
+      if (!overlay) return;
+      render(input.value.trim().toLowerCase().split(/\s+/).filter(Boolean));
+    });
+  }
+
+  function isTyping(target) {
+    if (!target) return false;
+    var tag = target.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+  }
+
+  function buildTrigger() {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'site-search-trigger';
+    button.setAttribute('aria-label', '站内搜索（Ctrl 加 K）');
+    button.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>' +
+      '<span class="site-search-trigger-label">搜索</span>';
+    button.addEventListener('click', open);
+    document.body.appendChild(button);
+  }
+
+  document.addEventListener('keydown', function (event) {
+    var key = (event.key || '').toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && key === 'k') {
+      event.preventDefault();
+      if (overlay) close();
+      else open();
+      return;
+    }
+    if (key === 'escape' && overlay) {
+      event.preventDefault();
+      close();
+      return;
+    }
+    // 单按 / 也能开，和 GitHub、思源一致；输入框里打字时不拦。
+    if (key === '/' && !overlay && !isTyping(event.target) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      open();
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', buildTrigger);
+  } else {
+    buildTrigger();
+  }
+})();
