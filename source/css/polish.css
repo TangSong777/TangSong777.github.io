@@ -1215,6 +1215,19 @@ body.blog-post-mode .sidebar-dimmer { display: none !important; }
   z-index: 90;
 }
 .reading-sidebar-toggle:hover, .reading-sidebar-close:hover { background: var(--hanlin-hover); }
+
+/* 手机端这个按钮只在窄屏出现，101×44 的药丸压在正文右下角太占地方，
+   收成 44×44 圆形图标，文字靠 aria-label 保留可读性。 */
+@media (max-width: 767px) {
+  .reading-sidebar-toggle:not([hidden]) {
+    border-radius: 50%;
+    height: 44px;
+    justify-content: center;
+    padding: 0;
+    width: 44px;
+  }
+  .reading-sidebar-toggle-label { display: none; }
+}
 .reading-sidebar-dialog {
   background: var(--paper);
   border: 0;

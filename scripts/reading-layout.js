@@ -65,8 +65,8 @@ function renderReadingSidebar(sidebar, original) {
     .replace(/(<li class="sidebar-nav-(toc|overview)">)\s*([^<]+?)\s*<\/li>/g,
       (_, row, panel, title) => `${row}<button type="button" aria-pressed="${panel === (hasOutline ? 'toc' : 'overview')}">${title}</button></li>`);
   return `${rail}</div>
-    <button type="button" class="reading-sidebar-toggle" aria-controls="reading-sidebar-dialog" aria-expanded="false" aria-haspopup="dialog" hidden>
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>${label}
+    <button type="button" class="reading-sidebar-toggle" aria-label="${label}" aria-controls="reading-sidebar-dialog" aria-expanded="false" aria-haspopup="dialog" hidden>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span class="reading-sidebar-toggle-label">${label}</span>
     </button>
     <dialog id="reading-sidebar-dialog" class="reading-sidebar-dialog" aria-labelledby="reading-sidebar-title">
       <header class="reading-sidebar-heading"><h2 id="reading-sidebar-title">${hasOutline ? '阅读导航' : label}</h2>
