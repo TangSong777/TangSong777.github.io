@@ -901,6 +901,11 @@ body.siyuan-mode .siyuan-tree-panel:not(.is-open) { box-shadow: none; }
 body.siyuan-mode .siyuan-tree-overlay {
   background: rgba(20, 34, 31, .42);
   border: 0;
+  /* 顶部那条 `.siyuan-tree-panel, .siyuan-tree-toggle, .siyuan-tree-overlay
+     { display: none }` 是为了藏掉旧版残留元素，panels 后面自己恢复了 display，
+     唯独遮罩漏了——宽屏（>1100px）抽屉打开时遮罩压根不存在，点空白处关不掉。
+     这里显式补回 display，显隐交给 opacity / pointer-events。 */
+  display: block;
   inset: 0;
   opacity: 0;
   pointer-events: none;
