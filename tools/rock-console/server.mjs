@@ -159,6 +159,9 @@ setInterval(() => terminals.sweep(), 60_000).unref();
 /* --------------------------------------------------------------- 响应 */
 
 const securityHeaders = {
+  // 后台不该被搜索引擎收录：被爬到的后果是登录页出现在搜索结果里，
+  // 顺带把「这里有块板子」告诉所有人。meta 标签只是建议，响应头更硬。
+  'X-Robots-Tag': 'noindex, nofollow',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
