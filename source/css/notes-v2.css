@@ -1222,3 +1222,30 @@ body.siyuan-mode .nv2-children-tag {
 @media print {
   body.siyuan-mode .post-body [data-reading-level]::before { display: none !important; }
 }
+
+
+/* ── 16. 移动端触控目标 ─────────────────────────────────────────────────
+   目录树的展开箭头只有 20×20、正文里的复制按钮 25px 高，手指点经常打空。
+   只在窄屏放宽尺寸；桌面上保持原来的紧凑密度，不然 39 个条目会被拉成一屏
+   都放不下。 */
+@media (max-width: 767px) {
+  body.siyuan-mode .nt-chev {
+    border-radius: 8px;
+    flex: 0 0 36px;
+    height: 36px;
+    width: 36px;
+  }
+  body.siyuan-mode .nt-chev svg { height: 14px; width: 14px; }
+  body.siyuan-mode .nt-dot {
+    flex: 0 0 36px;
+    height: 36px;
+  }
+  body.siyuan-mode .nt-dot::before {
+    height: 5px;
+    left: 16px;
+    width: 5px;
+  }
+  body.siyuan-mode .nt-link {
+    padding: 10px 8px 10px 2px;
+  }
+}
