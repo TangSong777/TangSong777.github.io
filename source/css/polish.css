@@ -623,7 +623,12 @@ body.blog-post-mode .post-toc .active > .nav-link { font-weight: 600; }
   .code-copy-btn,
   .footer,
   .toggle,
-  .site-overlay {
+  /* 站内搜索的悬浮按钮与弹层、无障碍跳转链接，都是屏幕上的交互件，
+     纸面上只会变成右下角一个孤零零的圆点，或者一页白条。 */
+  .site-overlay,
+  .site-skip-link,
+  .site-search,
+  .site-search-trigger {
     display: none !important;
   }
 
