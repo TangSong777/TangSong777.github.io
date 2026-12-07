@@ -1,5 +1,8 @@
 /* Canonical HanLin web styles. Keep the two service copies byte-for-byte identical. */
 :root {
+  /* 站点是浅色设计；显式声明，避免系统深色模式下浏览器把输入框、复选框
+     这类原生控件自动渲染成深色，和米白卡片打架。 */
+  color-scheme: light;
   --hanlin-canvas: #f4efea;
   --hanlin-paper: #fffcf9;
   --hanlin-surface: #fbf6f1;
