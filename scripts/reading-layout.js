@@ -14,6 +14,7 @@ function renderHome(main, find, original, html) {
   const stats = hexo.locals.get('posts').length;
   const counts = /window\.__SITE_STATS__=(\{[^<]+\});/.exec(html);
   const notes = counts ? JSON.parse(counts[1]).notes : '';
+  const tagCount = hexo.locals.get('tags').length;
   const children = dom.getChildren(main);
   const feed = children.map(node => {
     if (!has(node, 'post-block')) return original(node);
@@ -48,8 +49,14 @@ function renderHome(main, find, original, html) {
     </section>
     <aside class="blog-home-rail" aria-label="作者与索引">
       <section class="blog-home-profile">
-        <img src="${link('images/avatar-180.jpg')}" width="60" height="60" decoding="async" alt="">
-        <div><h2>YangHanLin</h2><p>相遇是知识连接的开始。</p></div>
+        <img src="${link('images/avatar-180.jpg')}" width="106" height="106" decoding="async" alt="YangHanLin">
+        <h2>YangHanLin</h2>
+        <p>个人博客与学习笔记知识库</p>
+        <div class="blog-home-data">
+          <a href="${link('archives/')}"><strong>${stats}</strong><span>文章</span></a>
+          <a href="${link('siyuan/')}"><strong>${notes || '—'}</strong><span>笔记</span></a>
+          <a href="${link('tags/')}"><strong>${tagCount}</strong><span>标签</span></a>
+        </div>
       </section>
       <section class="blog-home-side-card"><h2>公告</h2><p>保持好奇，尊重事实，让每次记录都能成为下一次思考的起点。</p></section>
       ${tabs}
