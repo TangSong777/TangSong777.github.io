@@ -1350,3 +1350,22 @@ body.blog-post-mode #main-content .reading-sidebar-dialog .reading-sidebar {
     padding: 9px 13px;
   }
 }
+
+/* ── 23. 归档 / 标签 / 分类页的窄屏排版 ────────────────────────────────
+   这三个页面没有 reading-frame，卡片内边距一直沿用桌面的 44px 52px，
+   390px 屏幕上左右各吃掉 52px，正文只剩 210px 宽；同时 .main-inner 的
+   padding-top 是 0，页头标题紧贴固定顶栏。窄屏统一收一收。 */
+@media (max-width: 991px) {
+  body.archive-mode .main-inner {
+    padding-top: 16px !important;
+  }
+  body.archive-mode .post-block {
+    border-radius: 16px;
+    padding: 26px 18px 30px !important;
+  }
+  body.archive-mode main .archive-title,
+  body.archive-mode main .collection-title h1 {
+    margin-bottom: 12px;
+    padding: 0 4px;
+  }
+}
