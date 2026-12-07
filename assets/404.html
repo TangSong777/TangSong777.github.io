@@ -19,6 +19,18 @@
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
   .actions a { background: var(--hanlin-paper); border: 1px solid var(--hanlin-accent); border-radius: var(--hanlin-control-radius, 7px); color: var(--hanlin-accent-ink); font-size: 14px; padding: 8px 12px; text-decoration: none; }
   .actions a.primary, .actions a:hover { background: var(--hanlin-outline); border-color: var(--hanlin-outline); color: #fff; }
+  .search { display: flex; gap: 8px; margin-top: 22px; }
+  .search input { background: var(--hanlin-paper); border: 1px solid var(--hanlin-edge); border-radius: 7px; color: var(--hanlin-ink); flex: 1 1 auto; font: inherit; font-size: 14px; min-width: 0; padding: 9px 12px; }
+  .search input:focus-visible { border-color: var(--hanlin-outline); }
+  .search button { background: var(--hanlin-outline); border: 0; border-radius: 7px; color: #fff; cursor: pointer; flex: 0 0 auto; font: inherit; font-size: 14px; padding: 9px 16px; }
+  .search button:hover { background: var(--hanlin-accent-ink, #93444d); }
+  .results { list-style: none; margin: 10px 0 0; padding: 0; }
+  .results li { border-bottom: 1px solid var(--hanlin-edge); }
+  .results li:last-child { border-bottom: 0; }
+  .results a { color: var(--hanlin-outline); display: block; padding: 9px 2px; text-decoration: none; }
+  .results a:hover { background: var(--hanlin-selected); }
+  .results .g { color: var(--hanlin-muted); font-size: 12px; margin-left: 7px; }
+  .results .empty { color: var(--hanlin-muted); font-size: 13px; padding: 9px 2px; }
   :focus-visible { outline: 3px solid var(--hanlin-accent-ink, #93444d); outline-offset: 3px; }
 </style>
 </head>
@@ -28,11 +40,78 @@
   <div class="code"><span>404</span></div>
   <h1>这一页不在这里</h1>
   <p>链接可能已经改过，或者这篇文章被移动、合并到了别处。可以从下面的入口重新找起。</p>
+  <form class="search" id="search-form" role="search">
+    <input type="search" id="search-input" placeholder="搜索笔记与文章…" aria-label="站内搜索" autocomplete="off">
+    <button type="submit">搜索</button>
+  </form>
+  <ul class="results" id="search-results" hidden></ul>
   <div class="actions">
     <a class="primary" href="/">回首页</a>
     <a href="/archives/">文章归档</a>
     <a href="/siyuan/">学习笔记</a>
   </div>
 </main>
+<script>
+(function () {
+  var form = document.getElementById('search-form');
+  var input = document.getElementById('search-input');
+  var list = document.getElementById('search-results');
+  var items = null;
+  var loading = null;
+  function load() {
+    if (items) return Promise.resolve(items);
+    if (!loading) {
+      loading = fetch('/search-index.json')
+        .then(function (r) { return r.json(); })
+        .then(function (j) { items = (j && j.items) || []; return items; })
+        .catch(function () { items = []; return items; });
+    }
+    return loading;
+  }
+  function run(q) {
+    q = String(q || '').trim();
+    if (!q) { list.hidden = true; list.innerHTML = ''; return; }
+    var words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) { list.hidden = true; return; }
+    load().then(function (all) {
+      var hits = [];
+      for (var i = 0; i < all.length && hits.length < 6; i++) {
+        var it = all[i];
+        var hay = (it.t + ' ' + (it.h || []).join(' ') + ' ' + (it.x || '')).toLowerCase();
+        var ok = true;
+        for (var k = 0; k < words.length; k++) { if (hay.indexOf(words[k]) < 0) { ok = false; break; } }
+        if (ok) hits.push(it);
+      }
+      list.innerHTML = '';
+      if (!hits.length) {
+        var none = document.createElement('li');
+        none.className = 'empty';
+        none.textContent = '没有找到匹配的内容，换个词试试？';
+        list.appendChild(none);
+      } else {
+        hits.forEach(function (it) {
+          var li = document.createElement('li');
+          var a = document.createElement('a');
+          a.href = '/' + String(it.u || '').replace(/^\//, '');
+          a.textContent = it.t;
+          if (it.g && String(it.t).indexOf(it.g) < 0) {
+            var g = document.createElement('span');
+            g.className = 'g';
+            g.textContent = it.g;
+            a.appendChild(g);
+          }
+          li.appendChild(a);
+          list.appendChild(li);
+        });
+      }
+      list.hidden = false;
+    });
+  }
+  if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+  else { setTimeout(load, 1500); }
+  form.addEventListener('submit', function (e) { e.preventDefault(); run(input.value); });
+  input.addEventListener('input', function () { run(input.value); });
+})();
+</script>
 </body>
 </html>
