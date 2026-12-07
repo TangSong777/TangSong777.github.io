@@ -640,9 +640,14 @@ async function main() {
     // 目录里的纯文本列表项：整行命中私密标题则删除
     const privateListTitles = new Set(privateDocuments.map((item) => key(item.split('/').pop().replace(/\.md$/i, ''))));
     body = body.split('\n').filter((line) => {
+      // 私密链接被摘掉后可能只剩一个光秃秃的列表符号，整行删掉。
+      if (/^\s*[-*+]\s*$/u.test(line)) return false;
       const matched = /^\s*[-*+]\s+(.+?)\s*$/.exec(line);
       if (!matched) return true;
       const label = matched[1].replace(/[*_`\[\]]/g, '').trim();
+      // 思源给「还没起名 / 已被隐私规则排除」的文档一律写成「未命名文档」，
+      // 这种列表项公开后没有任何信息量（典型：/siyuan/ 索引页里那行）。
+      if (!label || /^未命名文档$/u.test(label)) return false;
       return !privateListTitles.has(key(label));
     }).join('\n');
     doc.convertedBody = body.trim();
