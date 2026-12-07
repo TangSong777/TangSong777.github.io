@@ -241,6 +241,26 @@
   /* 宽表在窄屏上要横向滚动，可卡片边缘没有任何提示，读者不知道右边还有内容。
      这里只负责标出「谁真的能滚」，视觉提示交给 CSS 的渐变阴影
      （background-attachment: local / scroll，滚到最右自动消失）。 */
+
+  /* NexT 的 utils.js 在运行时会对「全站所有 <table>」套一层 .table-container
+     （wrapTableWithBox），连代码高亮里的行号表也包。而我们自己在构建期
+     已经用 scripts/table-wrap.js 给正文的真表格包过了，结果：
+       · 真表格被套两层，外层 scrollWidth == clientWidth，横滚提示永远不触发；
+       · 代码块里多出一层 div，跟着影响 .code-container 的结构。
+     这里把多出来的那层剥掉：代码块里的直接拆掉，正文里嵌套的只留一层。 */
+  function normalizeTableWraps() {
+    var inCode = document.querySelectorAll('figure.highlight .table-container');
+    Array.prototype.forEach.call(inCode, function (box) {
+      var table = box.querySelector('table');
+      if (table && box.parentNode) box.parentNode.replaceChild(table, box);
+    });
+    var nested = document.querySelectorAll('.table-container > .table-container');
+    Array.prototype.forEach.call(nested, function (inner) {
+      var table = inner.firstElementChild;
+      if (table && inner.parentNode) inner.parentNode.replaceChild(table, inner);
+    });
+  }
+
   function markScrollableTables() {
     var boxes = document.querySelectorAll('.post-body .table-container');
     Array.prototype.forEach.call(boxes, function (box) {
@@ -330,6 +350,7 @@
     setupCodeCopy();
     setupReadingTime();
     setupTocCard();
+    normalizeTableWraps();
     markScrollableTables();
     setupAnchorScroll();
     registerServiceWorker();

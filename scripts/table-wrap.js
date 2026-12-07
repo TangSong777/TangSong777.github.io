@@ -21,7 +21,11 @@ function wrapTables(html) {
 hexo.extend.filter.register('after_render:html', function (str) {
   var parts = str.split(RE_FIGURE);
   for (var i = 0; i < parts.length; i++) {
-    if (parts[i].indexOf('<figure class="highlight') !== 0) {
+    // split 之后片段可能以换行/空格开头（高亮块前有空行），
+    // 直接用 indexOf !== 0 判断会把「  <figure …」误判成普通片段，
+    // 于是代码高亮里的行号表被套了一层 .table-container —— 实测 22 张表的
+    // clientWidth 被压到 312px，横向滚动提示也因此完全没生效。
+    if (!/^\s*<figure class="highlight/.test(parts[i])) {
       parts[i] = wrapTables(parts[i]);
     }
   }

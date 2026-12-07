@@ -530,8 +530,11 @@ body.siyuan-mode .post-body table {
   border-spacing: 0;
   font-size: 14px;
   margin: 0 0 20px;
-  overflow: hidden;
-  width: 100%;
+  /* width: 100% 会把四列表格强行压进 310px 的卡片，列被挤到一字一行
+     （属性名显示成 nam / e）。改成「至少占满、需要时会变宽」，
+     多余的宽度交给 .table-container 横向滚动。 */
+  min-width: 100%;
+  width: auto;
 }
 body.siyuan-mode .post-body thead th {
   background: var(--green-wash);
