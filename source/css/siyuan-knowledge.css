@@ -2387,9 +2387,20 @@ body.siyuan-mode .post-body p {
    这里把上限放开到可用区域，再用 post-block 的 max-width 把行宽收回舒适区间。 */
 @media (min-width: 992px) {
   body.blog-post-mode .main-inner,
-  body.archive-mode .main-inner,
   body.siyuan-mode .main-inner {
     max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  /* 归档/标签/分类页既没有 reading-frame 也没有 flex 版心，而 .main 已经让出 320px
+     给右侧栏，于是 .main-inner 会直接铺满可用宽度、左右内边距为 0 —— 页头标题
+     「文章归档」因此顶到视口左边缘被裁掉一截。这里补一个居中版心和左右留白。 */
+  body.archive-mode .main-inner {
+    margin-left: auto !important;
+    margin-right: auto !important;
+    max-width: 1000px !important;
+    padding-left: 24px !important;
+    padding-right: 24px !important;
     width: 100% !important;
   }
 
