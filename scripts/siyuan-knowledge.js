@@ -42,11 +42,16 @@ const notesScript = `<script src="${siteRoot}js/notes-v2.js?v=${notesJsVersion}"
 const treeJsVersion = hashOf('source/js/notes-tree.js');
 const treeScript = `<script src="${siteRoot}js/notes-tree.js?v=${treeJsVersion}" defer></scr` + 'ipt>';
 const shell = `<script src="${siteRoot}js/site-shell.js?v=${shellVersion}" defer></script>`;
+// SVG 版 favicon：比 32px PNG 缩放后清晰，也和另外三个站点的字母方块形成区分。
+// NexT 的 favicon 配置只认 png / ico，SVG 只能在这里补一条；它排在已有 icon 之后，
+// 支持 SVG 的浏览器会自动优先用它，不支持的仍回落到 _config.next.yml 里的 PNG。
+const faviconSvg = `<link rel="icon" type="image/svg+xml" href="${siteRoot}images/favicon-blog.svg">`;
 const knowledge = `<script src="${siteRoot}js/siyuan-data.js?v=${dataVersion}" defer></script><script src="${siteRoot}js/siyuan-knowledge.js?v=${knowledgeVersion}" defer></script>`;
 
 ['home', 'post', 'page', 'archive', 'tag', 'category'].forEach(type => {
   hexo.extend.injector.register('body_end', shell, type);
   hexo.extend.injector.register('body_end', polishScript, type);
+  hexo.extend.injector.register('head_begin', faviconSvg, type);
 });
 
 hexo.extend.filter.register('after_render:html', (html, locals) => {
