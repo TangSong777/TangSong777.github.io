@@ -13,7 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const { createHash } = require('crypto');
 
-const TARGETS = ['css/siyuan-knowledge.css', 'css/main.css', 'css/polish.css', 'css/notes-v2.css'];
+const TARGETS = ['css/siyuan-knowledge.css', 'css/main.css', 'css/polish.css', 'css/notes-v2.css', 'css/site-search.css'];
 const READING_STYLES = ['css/hanlin-series.css', 'css/siyuan-knowledge.css', 'css/polish.css'];
 const READING_BUNDLE = 'css/reading.css';
 let readingBundle;
