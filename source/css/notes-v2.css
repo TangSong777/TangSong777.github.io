@@ -432,7 +432,7 @@ body.siyuan-mode .post-header .nv2-meta {
   font-size: 13px;
   gap: 0 10px;
 }
-body.siyuan-mode .post-header .nv2-meta-sep { color: var(--line-strong); }
+body.siyuan-mode .post-header .nv2-meta-sep { color: var(--nv2-muted); }
 body.siyuan-mode .post-title {
   color: var(--nv2-ink);
   font-size: 34px;
@@ -652,7 +652,7 @@ body.siyuan-mode #nv2-info .nv2-data {
 body.siyuan-mode #nv2-info .nv2-data a { border-bottom: 0; color: inherit; }
 body.siyuan-mode #nv2-info .nv2-data .k {
   color: var(--nv2-muted);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: .04em;
 }
 body.siyuan-mode #nv2-info .nv2-data .v {

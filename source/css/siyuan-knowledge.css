@@ -2742,7 +2742,7 @@ body.siyuan-mode .sidebar-nav { border-bottom-color: var(--sy-line); }
 .sidebar-widget h3 .sidebar-widget-more {
   border-bottom: 0;
   color: var(--muted-2);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: .02em;
   text-decoration: none;
