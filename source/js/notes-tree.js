@@ -351,6 +351,35 @@
     scroller.scrollTop = 0;
   });
 
+  // 键盘：Enter 直接进第一个命中项，Esc 先清空搜索再谈关闭抽屉
+  search.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      var term = search.value.trim().toLowerCase();
+      if (term) {
+        var links = tree.querySelectorAll('.nt-link');
+        var target = null;
+        var fallback = null;
+        for (var i = 0; i < links.length; i++) {
+          var item = links[i].closest('.nt-item');
+          if (!item || item.hidden) continue;
+          if (!fallback) fallback = links[i];
+          if (links[i].textContent.toLowerCase().indexOf(term) >= 0) { target = links[i]; break; }
+        }
+        var hit = target || fallback;
+        if (hit) hit.click();
+      }
+      return;
+    }
+    if (event.key === 'Escape' && search.value) {
+      event.stopPropagation();
+      event.preventDefault();
+      search.value = '';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      search.focus();
+    }
+  });
+
   function depthOf(li) {
     var depth = 0;
     var node = li.parentElement;
