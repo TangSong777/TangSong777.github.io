@@ -21,6 +21,9 @@
   var resultBox = null;
   var lastFocus = null;
   var activeIndex = -1;
+  // 视觉上是列表上方的「N 条结果」，同时对屏幕阅读器播报结果数量。
+  // 必须常驻 DOM、只改 textContent —— 整体 innerHTML 重建不会触发 aria-live。
+  var statusBox = null;
 
   function escapeHtml(text) {
     return String(text)
@@ -111,16 +114,19 @@
     activeIndex = -1;
 
     if (!terms.length) {
+      setStatus('');
       resultBox.innerHTML = '<p class="site-search-tip">输入关键词，会同时搜标题、小节标题和正文开头。</p>';
       return;
     }
 
     if (!rows.length) {
+      setStatus('没有找到相关的内容');
       resultBox.innerHTML = '<p class="site-search-tip">没有找到相关的内容，换个词试试。</p>';
       return;
     }
 
-    var html = '<p class="site-search-count">' + rows.length + ' 条结果</p><ul class="site-search-list">';
+    setStatus(rows.length + ' 条结果');
+    var html = '<ul class="site-search-list">';
     rows.forEach(function (item, index) {
       var heading = '';
       // 把命中的小节标题单独列出来，比只给正文片段更接近读者想找的东西。
@@ -142,6 +148,11 @@
     });
     html += '</ul>';
     resultBox.innerHTML = html;
+  }
+
+  function setStatus(text) {
+    if (!statusBox) return;
+    statusBox.textContent = text;
   }
 
   function moveActive(delta) {
@@ -201,6 +212,13 @@
     field.appendChild(hint);
 
     panel.appendChild(field);
+
+    statusBox = document.createElement('p');
+    statusBox.className = 'site-search-count';
+    statusBox.setAttribute('role', 'status');
+    statusBox.setAttribute('aria-live', 'polite');
+    statusBox.setAttribute('aria-atomic', 'true');
+    panel.appendChild(statusBox);
 
     resultBox = document.createElement('div');
     resultBox.className = 'site-search-results';
