@@ -265,7 +265,28 @@ function loadDuplicateTitles() {
  * 由首页 hero 的配色渲染而来），并把 twitter:card 升成大图模式。
  */
 hexo.extend.filter.register('after_render:html', html => {
-  if (!html.includes('</head>') || html.includes('property="og:image"')) return html;
+  if (!html.includes('</head>')) return html;
+
+  // 1) og:url 尾部的 index.html 去掉：社交平台展示和去重都按规范 URL 来，
+  //    `.../2026/10/21/xxx/index.html` 与 `.../xxx/` 会被当成两个地址。
+  let out = html.replace(
+    /(<meta property="og:url" content=")([^"]+?)index\.html(")/,
+    (m, head, url, tail) => head + url + tail
+  );
+
+  // 2) 补 twitter:title / twitter:description。NexT 只输出 og:*，部分平台
+  //    （微博、部分 Telegram 客户端）只读 twitter:* 标签，缺了就是空标题。
+  if (!out.includes('name="twitter:title"')) {
+    const title = out.match(/<meta property="og:title" content="([^"]*)">/);
+    const desc = out.match(/<meta property="og:description" content="([^"]*)">/);
+    let extra = '';
+    if (title) extra += `<meta name="twitter:title" content="${title[1]}">`;
+    if (desc) extra += `<meta name="twitter:description" content="${desc[1]}">`;
+    if (extra) out = out.replace('</head>', extra + '</head>');
+  }
+
+  // 3) 配图：NexT 默认不输出 og:image，微信 / Telegram / Twitter 抓到的都是纯文字卡片。
+  if (out.includes('property="og:image"')) return out;
   const image = `${hexo.config.url.replace(/\/$/, '')}${siteRoot}images/og-cover.jpg`;
   const tags = [
     `<meta property="og:image" content="${image}">`,
@@ -275,7 +296,7 @@ hexo.extend.filter.register('after_render:html', html => {
     '<meta property="og:image:alt" content="学习与思考 · 个人博客与学习笔记知识库">',
     `<meta name="twitter:image" content="${image}">`,
   ].join('');
-  const withImage = html.replace('</head>', tags + '</head>');
+  const withImage = out.replace('</head>', tags + '</head>');
   // NexT 已经写过 <meta name="twitter:card" content="summary">，
   // 带图时应当是大图卡片，直接改值而不是再塞一个重复标签。
   return withImage.replace(
