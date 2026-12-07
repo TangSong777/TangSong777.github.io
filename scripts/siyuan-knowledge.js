@@ -6,6 +6,50 @@ const path = require('path');
 const siteRoot = hexo.config.root || '/';
 
 /**
+ * 笔记页的 description 原本是 NexT 直接取正文前 N 字的结果，开头就是
+ * 「标题：xxx 类型：笔记 状态：已完成 标签：#文档/笔记# 创建：… 来源：原创」，
+ * 搜索结果和分享卡片里全是元数据，看不出这篇讲什么。
+ *
+ * 这里从正文里挑真正的第一段：跳过思源头部的 <blockquote> 元数据块，
+ * 往后连续取 <p>，拼到 110 字左右（太短就把下一段也带上），
+ * 剥标签、解实体、压空白。抽不出来返回空串，调用方保持 NexT 原值。
+ */
+function notableDescription(html) {
+  const start = html.indexOf('<div class="post-body">');
+  if (start < 0) return '';
+  let slice = html.slice(start);
+  const metaEnd = slice.indexOf('</blockquote>');
+  if (metaEnd >= 0) slice = slice.slice(metaEnd + 13);
+  const parts = [];
+  let total = 0;
+  const re = /<p>([\s\S]{8,600}?)<\/p>/g;
+  let m;
+  while ((m = re.exec(slice)) && total < 110) {
+    const text = m[1]
+      .replace(/<br\s*\/?>/gi, ' ')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&[a-z#\d]+;/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (text.length < 8) continue;
+    parts.push(text);
+    total += text.length;
+  }
+  if (!parts.length) {
+    // 纯索引页（正文只有一串子文档链接）没有段落，用条目名兜一句。
+    const names = [];
+    const liRe = /<li[^>]*>\s*(?:<[^>]+>\s*)*([^<]{2,40})/g;
+    let lm;
+    while ((lm = liRe.exec(slice)) && names.length < 5) {
+      const t = lm[1].trim();
+      if (t && !/文档关系|本文引用|反向引用/.test(t)) names.push(t);
+    }
+    if (names.length) return '包含：' + names.join('、') + '。';
+  }
+  return parts.join(' ').slice(0, 150);
+}
+
+/**
  * CSS 缓存指纹。
  *
  * 背景：站点样式曾使用不带版本号的静态链接，
@@ -303,6 +347,17 @@ hexo.extend.filter.register('after_render:html', (html, locals) => {
     /(<meta property="og:url" content=")([^"]+?)index\.html(")/,
     (m, head, url, tail) => head + url + tail
   );
+
+  // 1.5) 笔记页换个像样的 description：去掉那串「标题/类型/状态/标签/来源」
+  //      元数据，改用正文第一段。抽不出来就保持 NexT 原值。
+  if (locals && typeof locals.path === 'string' && locals.path.indexOf('siyuan/') === 0) {
+    const better = notableDescription(out);
+    if (better && better.length >= 20) {
+      out = out
+        .replace(/(<meta name="description" content=")[^"]*(")/, '$1' + better + '$2')
+        .replace(/(<meta property="og:description" content=")[^"]*(")/, '$1' + better + '$2');
+    }
+  }
 
   // 2) 补 twitter:title / twitter:description。NexT 只输出 og:*，部分平台
   //    （微博、部分 Telegram 客户端）只读 twitter:* 标签，缺了就是空标题。
