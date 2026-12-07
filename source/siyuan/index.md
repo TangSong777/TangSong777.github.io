@@ -14,13 +14,9 @@ categories:
 
 # <span id="" style="display: none;"></span>学习笔记
 
-- [论文笔记](/siyuan/论文笔记/)
 
-  - [ROI-分割模型](/siyuan/论文笔记/ROI-分割模型/)
-  - [rPPG-远程光电容积脉搏波描记法](/siyuan/论文笔记/rPPG-远程光电容积脉搏波描记法/)
-  - [PPG-光电容积脉搏波描记法](/siyuan/论文笔记/PPG-光电容积脉搏波描记法/)
 
-    - [未命名文档](/siyuan/论文笔记/PPG-光电容积脉搏波描记法/On-the-Analysis-of-Fingertip-Photoplethysmogram-Signals/)
+    - 未命名文档
 
 
 
@@ -68,6 +64,7 @@ categories:
   - [Rock5B+](/siyuan/其他笔记/Rock5B+/)
 
     - [Moonlight专项](/siyuan/其他笔记/Rock5B+/Moonlight专项/)
+    - [串流方案](/siyuan/其他笔记/Rock5B+/串流方案/)
 - [4 小时彻底掌握 C 指针](/siyuan/4-小时彻底掌握-C-指针/)
 - [一口气学完CNN的卷积层、池化层、激活函数、全连接层、输出层](/siyuan/一口气学完CNN的卷积层、池化层、激活函数、全连接层、输出层/)
 
@@ -114,5 +111,3 @@ categories:
   - [NumPy基础练习（已归档）](/siyuan/已归档/NumPy基础练习（已归档）/)
   - [Python容器学习（已归档）](/siyuan/已归档/Python容器学习（已归档）/)
   - [Python文件操作学习（已归档）](/siyuan/已归档/Python文件操作学习（已归档）/)
-
-  - [思源AI技能使用Prompt](/siyuan/手册/思源AI技能使用Prompt/)
