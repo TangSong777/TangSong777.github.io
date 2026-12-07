@@ -276,6 +276,13 @@ hexo.extend.filter.register('after_render:html', (html, locals) => {
     );
   }
 
+  // 0.5) 移动端地址栏配色。NexT 默认写 #222（深灰），和米白玫瑰粉的画布撞色，
+  //      换成 --hanlin-canvas 的值，浏览器 UI 才和页面连成一片。
+  html = html.replace(
+    /<meta name="theme-color" content="[^"]*">/,
+    '<meta name="theme-color" content="#f4efea">'
+  );
+
   // 1) og:url 尾部的 index.html 去掉：社交平台展示和去重都按规范 URL 来，
   //    `.../2026/10/21/xxx/index.html` 与 `.../xxx/` 会被当成两个地址。
   let out = html.replace(
