@@ -1426,8 +1426,14 @@ body.siyuan-mode .post-body table caption {
 
 .post-body .table-container th,
 .post-body .table-container td {
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  /* anywhere 会参与 min-content 计算，等于告诉浏览器「每格最窄可以只有 1 个字」，
+     于是四列表格被均匀压进 310px，属性名显示成 nam / e。
+     break-word 只在真的放不下时才断长单词，不改变表格的最小宽度。 */
+  overflow-wrap: break-word;
+  word-break: normal;
+  /* 中文列（说明、使用场景）在 auto 布局里会被优先压缩，一行只剩两个字。
+     给每列一个下限，表格整体超出容器时交给 .table-container 横滚。 */
+  min-width: 5em;
 }
 
 /* ==== 窄屏第三轮：标题左对齐、手机顶栏渐变、浮动按钮换边（round 8）==== */
