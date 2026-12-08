@@ -438,6 +438,12 @@ mark { background: var(--warn-light); color: var(--warn); }
   .doc-rail-list { display: flex; gap: 6px; scroll-snap-type: x proximity; scrollbar-width: none; }
   .doc-rail-list::-webkit-scrollbar { display: none; }
   .doc-item { flex: 0 0 clamp(132px, 34vw, 168px); scroll-snap-align: start; }
+  /* Round 74：横向文章条第三张卡被右边缘裁一半时没有任何提示，
+     用左右遮罩渐隐表示「还能往右滑」，到端点自动收回；
+     is-fade-left / is-fade-right 由 manager.js 按 scrollLeft 切换。 */
+  .doc-rail-list.is-fade-left { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 26px); mask-image: linear-gradient(to right, transparent 0, #000 26px); }
+  .doc-rail-list.is-fade-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent 100%); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent 100%); }
+  .doc-rail-list.is-fade-left.is-fade-right { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 26px, #000 calc(100% - 26px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 26px, #000 calc(100% - 26px), transparent 100%); }
   /* 手机上文章列表是横向卡片，标题被 nowrap 截成「Rock5B+调教…」之后，
      同名的两篇文章根本分不出来。放开两行、卡片略宽，标题就能完整显示。 */
   .doc-name { -webkit-box-orient: vertical; -webkit-line-clamp: 2; display: -webkit-box; line-height: 1.35; white-space: normal; }
