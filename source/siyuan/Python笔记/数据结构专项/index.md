@@ -26,7 +26,7 @@ categories:
 # 数据结构专项
 
 > Python 四大内置数据结构：list、tuple、set、dict 的系统梳理。  
-> 参考来源：[python基础 | がんばろう](https://yhblogs.cn/posts/60233.html)
+> 参考来源：[python基础 | がんばろう](https://web.archive.org/web/20260307115839/https://yhblogs.cn/posts/60233.html)（原站文章已删除，此为存档快照）
 
 ## <span id="20260817191520-5epv779" class="siyuan-block-anchor" aria-hidden="true"></span>一、可变与不可变类型（核心概念）
 
