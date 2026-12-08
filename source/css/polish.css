@@ -1577,3 +1577,33 @@ body.blog-post-mode .post-body pre {
   padding-left: 14px;
   padding-right: 14px;
 }
+
+/* ── 沉浸阅读模式（polish.js setupReaderMode）──────────────────────
+   隐藏右侧栏与目录，正文居中加宽。按钮固定在右下角，手机不显示。 */
+.reader-toggle {
+  position: fixed;
+  right: 22px;
+  bottom: 96px;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--sy-line);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .94);
+  color: var(--green);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(20, 55, 46, .14);
+  transition: background .15s, color .15s, transform .15s;
+}
+.reader-toggle:hover { transform: translateY(-2px); }
+body.reader-mode .reader-toggle { background: var(--green); color: #fff; border-color: var(--green); }
+body.reader-mode .sidebar { display: none; }
+body.reader-mode .main-inner { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+body.reader-mode .post-body { font-size: 17px; }
+@media (max-width: 991px) {
+  .reader-toggle { display: none; }
+}
