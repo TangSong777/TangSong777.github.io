@@ -108,6 +108,10 @@ mathjax:
   normal_width: 0.6
   append_css: false
   every_page: true
+  # 额外加载 AMS 宏包：Sigmoid/ReLU 笔记里的 \begin{cases}、CNN 笔记里的
+  # \begin{pmatrix} 属于 AMS 环境，只靠默认的 autoload 不会注册，
+  # 缺少时会渲染成红色 "Unknown environment ..." 错误（2026-12-08 修）。
+  packages: [ams]
 
 # RSS / Atom 订阅
 # 由 hexo-generator-feed 在构建期生成 /atom.xml，读者可用任意阅读器订阅。

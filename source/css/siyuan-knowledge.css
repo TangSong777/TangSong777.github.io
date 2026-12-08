@@ -315,6 +315,7 @@ body.archive-mode .site-state-item a { color: var(--green); }
 body.archive-mode .sidebar-toggle { display: none !important; }
 
 body.archive-mode .main-inner.archive .post-block,
+body.archive-mode .main-inner.page .post-block,
 body.archive-mode .main-inner.tag .post-block,
 body.archive-mode .main-inner.category .post-block {
   background: var(--hanlin-paper);

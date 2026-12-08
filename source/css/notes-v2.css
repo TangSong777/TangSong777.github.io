@@ -679,7 +679,9 @@ body.siyuan-mode #nv2-toc {
   top: calc(var(--nv2-nav-h) + 20px);
 }
 body.siyuan-mode #nv2-toc .nv2-percent {
-  color: var(--nv2-muted);
+  /* 百分比是目录卡里唯一的「数字」，跟当前项同一套暖色强调色（--green 已指向
+     --hanlin-accent-ink），别再退回中性灰，否则卡片里一半暖一半灰。 */
+  color: var(--green);
   font-size: 12px;
   font-weight: 500;
   margin-left: auto;
@@ -733,6 +735,9 @@ body.siyuan-mode #nv2-toc .nav-link { font-weight: 400; }
 
 body.siyuan-mode #nv2-toc .nav-item.nv2-current > .nav-link {
   background: var(--green-soft);
+  /* 左侧 3px 竖条与文档树 .nt-row.is-current 同款（都是 --green 深色条），
+     不用 border-left 是为了不改变条目宽度、不把缩进顶歪。 */
+  box-shadow: inset 3px 0 0 var(--green);
   color: var(--green-deep);
   font-weight: 600;
 }
@@ -948,7 +953,11 @@ body.siyuan-mode .siyuan-tree-overlay.is-open { opacity: 1; pointer-events: auto
   .siyuan-tree-header .nv2-menu a { min-height: 44px; padding-inline: 10px; }
   body.siyuan-mode { --nv2-nav-h: 54px; }
   body.siyuan-mode .main-inner { padding-top: 20px !important; }
-  body.siyuan-mode .post-block { border-radius: 0; padding: 26px 18px !important; }
+  /* 右下角 .site-search-trigger 是 44x44 的固定圆钮（bottom 16px），正文最后一行
+     表格滚到底时会压到它下面：卡片底部原本只剩 26px 内边距，最末一行的最后一列
+     正好落在 FAB 的 322..366 x 784..828 矩形里。底部补到 88px（+62px），
+     保证滚到页底时正文末尾整体高出 FAB 上沿，表格最右列仍可点。桌面不受影响。 */
+  body.siyuan-mode .post-block { border-radius: 0; padding: 26px 18px 88px !important; }
   body.siyuan-mode .post-title { font-size: 24px; }
   body.siyuan-mode .post-body :is(h1:not([data-reading-level]), [data-reading-level="1"]) { font-size: 21px; }
 }

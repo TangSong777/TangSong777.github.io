@@ -1036,6 +1036,21 @@ body.archive-mode .main-inner.archive {
   border-radius: var(--reading-radius);
   box-shadow: none;
 }
+
+/* ==== 标签 / 分类页补上归档页那张「页面纸」 ====
+   /archives/ 的 .main-inner 带 archive 类，上面这条规则给了它 1000px 纸面
+   （纸色 + 1px 边线 + 18px 圆角），里面再套 780px 的 post-block 内卡 —— 双层结构。
+   /tags/、/categories/ 的首页是 .main-inner.page，详情页是 .main-inner.tag /
+   .main-inner.category，三类都没命中上面那条，于是兄弟页里只有它们仨是「裸卡」。
+   这里按同一张贴纸补齐，内卡仍由 siyuan-knowledge.css 的 post-block 规则画。 */
+body.archive-mode .main-inner.page,
+body.archive-mode .main-inner.tag,
+body.archive-mode .main-inner.category {
+  background: var(--hanlin-paper);
+  border: 1px solid var(--reading-border);
+  border-radius: var(--reading-radius);
+  box-shadow: none;
+}
 body.blog-post-mode .main-inner.post .post-block::before,
 body.blog-post-mode .post-header::after, body.archive-mode .post-header::after { display: none; }
 body.blog-post-mode .post-header {
