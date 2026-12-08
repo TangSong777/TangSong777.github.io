@@ -630,7 +630,7 @@ body.siyuan-mode .nv2-card-head svg { color: var(--nv2-accent); height: 16px; wi
 body.siyuan-mode #nv2-info { text-align: center; }
 body.siyuan-mode #nv2-info .nv2-avatar {
   border-radius: 50%;
-  box-shadow: 0 6px 18px rgba(35, 66, 58, .14);
+  box-shadow: 0 6px 18px rgba(45, 34, 33, .14);
   height: 106px;
   object-fit: cover;
   transition: transform .65s cubic-bezier(.34, 1.3, .64, 1);
@@ -884,7 +884,7 @@ body.siyuan-mode .footer-inner a:hover { color: var(--nv2-accent); }
   background: var(--nv2-card);
   border: 0;
   border-radius: 10px;
-  box-shadow: 0 4px 14px rgba(35, 66, 58, .12);
+  box-shadow: 0 4px 14px rgba(45, 34, 33, .12);
   color: var(--green-deep);
   cursor: pointer;
   display: inline-flex;
@@ -971,8 +971,8 @@ body.blog-post-mode .post-body .table-container.is-scrollable {
   background:
     linear-gradient(90deg, #fff 42%, rgba(255, 255, 255, 0)) left center,
     linear-gradient(270deg, #fff 42%, rgba(255, 255, 255, 0)) right center,
-    radial-gradient(farthest-side at 0 50%, rgba(35, 66, 58, .15), transparent) left center,
-    radial-gradient(farthest-side at 100% 50%, rgba(35, 66, 58, .15), transparent) right center;
+    radial-gradient(farthest-side at 0 50%, rgba(45, 34, 33, .15), transparent) left center,
+    radial-gradient(farthest-side at 100% 50%, rgba(45, 34, 33, .15), transparent) right center;
   background-attachment: local, local, scroll, scroll;
   background-repeat: no-repeat;
   background-size: 44px 100%, 44px 100%, 13px 100%, 13px 100%;
@@ -984,7 +984,7 @@ body.blog-post-mode .post-body .table-container.is-scrollable {
    窄屏（≤1100）保持抽屉 —— 手机上常驻栏会把正文挤没。 */
 @media (min-width: 1101px) {
   body.siyuan-mode.is-knowledge-home .siyuan-tree-panel {
-    box-shadow: 4px 0 24px rgba(35, 66, 58, .04);
+    box-shadow: 4px 0 24px rgba(45, 34, 33, .04);
     transform: none;
   }
   body.siyuan-mode.is-knowledge-home .siyuan-tree-overlay { display: none !important; }
