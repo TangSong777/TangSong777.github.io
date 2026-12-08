@@ -691,6 +691,7 @@ body.siyuan-mode #nv2-toc .nv2-toc-content {
   max-height: calc(100vh - 240px);
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   scrollbar-color: var(--line-strong) transparent;
   scrollbar-width: thin;
 }
