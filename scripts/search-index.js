@@ -23,6 +23,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const BODY_CHARS = 800;
+// 全文 2-gram 关键词上限：覆盖正文中段的关键词，又不会把索引撑得太大。
+const GRAM_LIMIT = 240;
 const HEADING_LIMIT = 40;
 // 思源导出会在文末补三节引用块，它们不是正文小节。
 const REFERENCE_TITLES = ['文档关系', '本文引用', '反向引用'];
@@ -61,7 +63,7 @@ function postBodySlice(html) {
   const start = html.indexOf('<div class="post-body"');
   if (start === -1) return '';
   const refAt = html.indexOf('siyuan-references', start);
-  let end = start + 8000;
+  let end = html.length;
   if (refAt !== -1) {
     // refAt 落在 class=" 里面，往前退到标签的尖括号，别把半截 <section class= 留在正文里。
     const tagStart = html.lastIndexOf('<', refAt);
@@ -84,14 +86,40 @@ function collectHeadings(slice) {
   return Array.from(new Set(found));
 }
 
-function bodyExcerpt(slice) {
+function bodyText(slice) {
   if (!slice) return '';
   let body = slice;
   // 开头那个 blockquote 是「标题：/类型：/状态：」的元数据，不是正文。
   const quoteEnd = body.indexOf('</blockquote>');
   if (quoteEnd !== -1 && quoteEnd < 900) body = body.slice(quoteEnd + 13);
-  const text = stripTags(body);
+  return stripTags(body);
+}
+
+function bodyExcerpt(slice) {
+  const text = bodyText(slice);
   return text.length > BODY_CHARS ? text.slice(0, BODY_CHARS) : text;
+}
+
+/**
+ * 全文 2-gram 关键词。
+ *
+ * 只留正文开头 800 字，笔记中段讲的「缓存」「反向代理」这类词就搜不到；
+ * 存全文又会让索引涨到几百 KB。折中：把全文切成 2-gram 去重后存一串，
+ * 前端按「长词拆成相邻 2-gram 全部命中」判断，索引只多几十 KB。
+ */
+function keywordGrams(text) {
+  if (!text) return '';
+  const clean = text.replace(/\s+/g, '');
+  const seen = new Set();
+  const out = [];
+  for (let i = 0; i < clean.length - 1 && out.length < GRAM_LIMIT; i += 1) {
+    const gram = clean.slice(i, i + 2).toLowerCase();
+    if (!/^[一-龥a-z0-9]{2}$/.test(gram)) continue;
+    if (seen.has(gram)) continue;
+    seen.add(gram);
+    out.push(gram);
+  }
+  return out.join(' ');
 }
 
 function pageTitle(html) {
@@ -142,6 +170,7 @@ hexo.extend.filter.register('after_render:html', function (html, locals) {
     g: isNote ? groupOf(route) : '',
     h: isNote ? collectHeadings(slice) : [],
     s: bodyExcerpt(slice),
+    g2: keywordGrams(bodyText(slice)),
   });
   return html;
 });
