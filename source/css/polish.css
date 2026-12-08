@@ -1367,7 +1367,8 @@ body.blog-post-mode #main-content .reading-sidebar-dialog .reading-sidebar {
 @media (max-width: 767px) {
   .code-copy-btn {
     font-size: 12px;
-    padding: 9px 13px;
+    min-height: 40px;
+    padding: 10px 14px;
   }
 }
 
