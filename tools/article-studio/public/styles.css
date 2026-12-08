@@ -1205,3 +1205,38 @@ body::before { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; }
 }
+
+
+/* Round 72：390px 手机端。工具栏原来被挤成一条横向滚动（实测 340 可视 / 631 内容，
+   15 个按钮溢出 291px，右半边按钮只能盲滑），这里改成按行换开，并把触控目标放大到
+   30~38px；底部状态条 10px 字重排为 11.5px。 */
+@media (max-width: 600px) {
+  .editing-surface { grid-template-rows: auto minmax(0, 1fr) 34px; }
+  .editor-toolbar,
+  body.embed-mode .editor-toolbar {
+    flex-wrap: wrap;
+    overflow: visible;
+    row-gap: 2px;
+    padding: 5px 8px;
+    align-content: center;
+  }
+  .editor-toolbar :is(button, .image-button) { min-width: 33px; height: 30px; padding: 0 7px; }
+  .editor-toolbar :is(button[data-prefix="# "], button[data-prefix="> "], button[data-wrap="`"], button[data-action="link"]) {
+    margin-left: 6px;
+    padding-left: 10px;
+  }
+  .format-hint { display: none; }
+  .pane-footer,
+  .footer-link { font-size: 11.5px; }
+  .footer-link { min-height: 32px; padding: 0 8px; }
+  .document-bar { min-height: 62px; padding: 8px 10px; }
+  .document-actions { gap: 4px; }
+  .rename-button { height: 32px; padding: 0 9px; font-size: 11.5px; }
+  .view-tab { padding: 6px 8px; font-size: 11.5px; min-height: 30px; }
+  .settings-dialog { width: calc(100vw - 20px); }
+  /* 手机端弹窗改为贴顶：iframe 本身在页面里靠下，居中弹窗会被视口底部裁掉约 40px */
+  .settings-dialog,
+  .metadata-dialog { inset-block-start: 12px; inset-block-end: auto; margin-block: 0; }
+  .setting-presets :is(button) { min-height: 36px; padding: 0 12px; font-size: 12px; }
+  .dialog-actions :is(.button) { height: 38px; }
+}

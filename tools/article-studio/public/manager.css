@@ -217,7 +217,7 @@ mark { background: var(--warn-light); color: var(--warn); }
 .stat:first-child span { color: var(--muted); }
 
 .overview-columns {
-  align-items: start;
+  align-items: stretch;
   display: grid;
   gap: 16px;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
@@ -292,6 +292,11 @@ mark { background: var(--warn-light); color: var(--warn); }
   overflow-wrap: anywhere;
   padding: 14px;
 }
+.empty-box { background: var(--canvas); border-radius: 8px; display: grid; gap: 5px; justify-items: center; padding: 26px 18px; text-align: center; }
+.empty-box.compact { padding: 20px 16px; }
+.empty-glyph { align-items: center; background: var(--hanlin-accent-soft, #f3e3df); border-radius: 50%; color: var(--hanlin-accent-ink, #8b2e2e); display: flex; font-size: 17px; font-weight: 700; height: 34px; justify-content: center; margin-bottom: 3px; width: 34px; }
+.empty-title { color: var(--ink); font-size: 14px; font-weight: 650; margin: 0; }
+.empty-why { color: var(--muted); font-size: 12.5px; line-height: 1.65; margin: 0; max-width: 34em; }
 .task-status:empty { display: none; }
 
 .privacy-tree-wrap { max-block-size: min(66vh, 720px); overflow: auto; padding: 4px 6px; }
@@ -330,7 +335,10 @@ mark { background: var(--warn-light); color: var(--warn); }
   display: grid;
   gap: 12px;
   grid-template-columns: minmax(166px, 210px) minmax(0, 1fr);
-  height: max(525px, calc(100dvh - 144px));
+  /* 68 顶栏 + 28 上内边距 + 52 页头 + 48 下内边距 = 196。
+     之前只减了 144（漏算 52px 页头），桌面端编辑页会多出 52px 纵向滚动、
+     编辑区底边被切在视口外。 */
+  height: max(525px, calc(100dvh - 196px));
 }
 .doc-rail, .editor-pane .studio-host {
   background: var(--surface);
@@ -387,6 +395,8 @@ mark { background: var(--warn-light); color: var(--warn); }
   z-index: 100;
 }
 .toast.is-on { visibility: visible; }
+/* Round 72：失败提示用红底，和「已保存」的深灰底区分开 */
+.toast.is-error { background: var(--danger); }
 
 .login { align-items: center; display: grid; min-height: 100svh; padding: 20px; }
 .login-panel {
@@ -423,16 +433,22 @@ mark { background: var(--warn-light); color: var(--warn); }
   .stats { gap: 7px; }
 }
 @media (max-width: 900px) {
-  .editor-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(490px, calc(100dvh - 200px)); height: auto; }
-  .doc-rail-list { display: flex; gap: 6px; }
-  .doc-item { flex: 0 0 clamp(122px, 30vw, 150px); }
+  .editor-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: calc(100dvh - 228px); }
+  /* Round 72：横向文章条加滚动吸附，并去掉明显的滚动条，避免第三张卡被裁一半又没有任何提示 */
+  .doc-rail-list { display: flex; gap: 6px; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .doc-rail-list::-webkit-scrollbar { display: none; }
+  .doc-item { flex: 0 0 clamp(132px, 34vw, 168px); scroll-snap-align: start; }
+  /* 手机上文章列表是横向卡片，标题被 nowrap 截成「Rock5B+调教…」之后，
+     同名的两篇文章根本分不出来。放开两行、卡片略宽，标题就能完整显示。 */
+  .doc-name { -webkit-box-orient: vertical; -webkit-line-clamp: 2; display: -webkit-box; line-height: 1.35; white-space: normal; }
   .overview-columns { grid-template-columns: 1fr; gap: 0; }
 }
 @media (max-width: 660px) {
   .layout { display: block; }
   .topbar { flex-wrap: wrap; gap: 8px; padding: 9px 12px; position: relative; }
   .top-actions { gap: 5px; }
-  .top-btn { font-size: 12px; min-height: 34px; padding: 5px 8px; }
+  .top-btn { font-size: 12px; min-height: 40px; padding: 6px 10px; }
+  .btn.tiny { min-height: 36px; }
   .brand { font-size: 15px; }
   .side { background: var(--canvas); border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 7px 10px; position: relative; top: 0; }
   .side button { justify-content: center; min-height: 42px; padding: 3px; white-space: nowrap; }

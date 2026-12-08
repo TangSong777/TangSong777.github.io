@@ -77,3 +77,97 @@
   --hanlin-glyph-size: 27px;
   border-radius: 10px;
 }
+
+/* ------------------------------------------------------------------
+   系列站统一登录页
+   管理中心（manager）与开发板控制台（console）共用同一套结构：
+   品牌头在上、表单在下，手机上天生就是单栏，不需要断点重排。
+   任何改动都要同步 apply 到 article-studio/public 与 rock-console/public
+   两份副本（三份必须字节一致）。
+   ------------------------------------------------------------------ */
+.hl-login {
+  display: grid;
+  min-height: 100svh;
+  padding: 22px;
+  place-items: center;
+}
+.hl-login-panel {
+  background: var(--hanlin-paper);
+  border: 1px solid var(--hanlin-window-edge);
+  border-radius: 14px;
+  box-shadow: var(--hanlin-shadow);
+  display: flex;
+  flex-direction: column;
+  /* 两个站共用同一张卡：说明文字长短不同（一行 vs 两行）不该让卡片忽高忽低。
+     钉死最小高度，多出来的空间由表单区吸收，两站看起来就是同一块面板。 */
+  min-height: 482px;
+  overflow: hidden;
+  width: min(100%, 472px);
+}
+.hl-login-brand {
+  align-items: center;
+  background: var(--hanlin-surface);
+  border-bottom: 1px solid var(--hanlin-divider);
+  box-shadow: inset 0 2px var(--hanlin-outline);
+  display: flex;
+  gap: 14px;
+  padding: 20px clamp(18px, 5vw, 28px);
+}
+.hl-login-brand-text { display: grid; gap: 3px; min-width: 0; }
+.hl-login-brand-text strong {
+  color: var(--hanlin-accent-ink);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  letter-spacing: .02em;
+}
+.hl-login-brand-text h1 {
+  color: var(--hanlin-ink-strong);
+  font-size: 23px;
+  letter-spacing: -.02em;
+  margin: 0;
+}
+.hl-login-card {
+  align-content: start;
+  background: var(--hanlin-paper);
+  display: grid;
+  flex: 1;
+  /* label 与它的 input 相邻两个格，行距 5；每组之间靠 label 的 margin-top 拉开 */
+  row-gap: 5px;
+  padding: 22px clamp(18px, 5vw, 28px) 24px;
+}
+.hl-login-card h2 { font-size: 17px; margin: 0; }
+.hl-login-lead { color: var(--hanlin-muted); font-size: 13px; line-height: 1.6; margin: 0; }
+.hl-login-field-label { margin-top: 7px; }
+.hl-login-field-label > span { color: var(--hanlin-ink-soft); font-size: 13px; font-weight: 650; }
+.hl-login-card input {
+  background: var(--hanlin-canvas);
+  border: 1px solid var(--hanlin-field-edge);
+  border-radius: var(--hanlin-field-radius);
+  color: var(--hanlin-ink);
+  font: inherit;
+  font-size: 16px;
+  min-height: 44px;
+  padding: 8px 11px;
+  width: 100%;
+}
+.hl-login-card input:focus-visible { outline: 2px solid var(--hanlin-accent-ink); outline-offset: 2px; }
+.hl-login-card input::placeholder { color: var(--hanlin-muted); opacity: 1; }
+.hl-login-card button[type="submit"] {
+  background: var(--hanlin-accent);
+  border: 1px solid var(--hanlin-outline);
+  border-radius: var(--hanlin-control-radius);
+  color: var(--hanlin-action-ink);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  margin-top: 4px;
+  min-height: 44px;
+}
+.hl-login-card button[type="submit"]:hover:not(:disabled) { background: var(--hanlin-accent-hover); }
+.hl-login-card button[type="submit"]:active:not(:disabled) { background: var(--hanlin-accent-pressed); }
+.hl-login-card button[type="submit"]:disabled { cursor: default; opacity: .6; }
+.hl-login-foot { color: var(--hanlin-muted); font-size: 12px; line-height: 1.6; margin: 2px 0 0; }
+.hl-login-msg { color: var(--hanlin-danger-ink); font-size: 13px; margin: 0; min-height: 1.3em; }
+
+/* label/field 上的 hidden 不能靠 display:grid 兜住，单独锁死 */
+.hl-login [hidden] { display: none !important; }
