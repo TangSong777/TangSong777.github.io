@@ -178,6 +178,8 @@ async function prepareGit() {
 }
 
 const keepStagingRuns = 6;
+// 导出脚本（history-export-* / siyuan-export-*）也会在 staging 建临时目录，一并回收
+const stagingPrefixes = ['notes-publish-', 'history-export-', 'siyuan-export-'];
 
 // 每次运行都会在 staging 留下约 145MB 的构建产物。定时发布频率提高后必须回收，
 // 否则历史运行会把磁盘吃满；backups 保留给回滚，不在这里清理。
@@ -188,7 +190,7 @@ async function pruneOldRuns() {
   catch (e) { if (e.code === 'ENOENT') return; throw e; }
   const runs = [];
   for (const entry of entries) {
-    if (!entry.isDirectory() || !entry.name.startsWith('notes-publish-')) continue;
+    if (!entry.isDirectory() || !stagingPrefixes.some((prefix) => entry.name.startsWith(prefix))) continue;
     const full = path.join(dir, entry.name);
     try { runs.push({full, mtime: (await fs.stat(full)).mtimeMs}); } catch {}
   }

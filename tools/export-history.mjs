@@ -24,6 +24,8 @@ if (matches.length !== 1) throw new Error(`需要恰好一个已打开的「${no
 const staging = '/srv/blog/staging';
 await fs.mkdir(staging, { recursive: true, mode: 0o700 });
 const runDir = await fs.mkdtemp(path.join(staging, 'history-export-'));
+// 临时目录用完即删：历史导出曾在 staging 累积数百个 runDir
+process.on('exit', () => { try { fs.rmSync(runDir, { recursive: true, force: true }); } catch {} });
 await fs.chmod(runDir, 0o700);
 
 console.log(`[导出] 正在通过思源 API 导出${notebookName}`);
