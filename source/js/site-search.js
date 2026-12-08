@@ -75,38 +75,46 @@
     return true;
   }
 
-  function score(item, terms) {
+  function score(item, terms, allowPartial) {
     var title = item.t.toLowerCase();
     var headings = (item.h || []).join(' ').toLowerCase();
     var body = (item.s || '').toLowerCase();
     var grams = item.g2 || '';
     var total = 0;
+    var hits = 0;
 
     for (var i = 0; i < terms.length; i += 1) {
       var term = terms[i];
-      if (title.indexOf(term) !== -1) total += 60;
-      else if (headings.indexOf(term) !== -1) total += 25;
-      else if (gramsMatch(grams, term)) total += 15;
-      else if (body.indexOf(term) !== -1) total += 10;
-      else return -1;
+      if (title.indexOf(term) !== -1) {
+        total += 60;
+        hits += 1;
+      } else if (headings.indexOf(term) !== -1) {
+        total += 25;
+        hits += 1;
+      } else if (gramsMatch(grams, term)) {
+        total += 15;
+        hits += 1;
+      } else if (body.indexOf(term) !== -1) {
+        total += 10;
+        hits += 1;
+      } else if (!allowPartial) {
+        return -1;
+      }
     }
+
+    if (!hits) return -1;
+    // 放宽时：命中词越多的越靠前。
+    if (allowPartial) total += hits * 20;
 
     // 标题越短越可能是读者要找的那篇（「NumPy专项」优于「NumPy 学习路线汇总」）。
     if (title.indexOf(terms[0]) !== -1) total += Math.max(0, 12 - item.t.length / 4);
     return total;
   }
 
-  function search(query) {
-    var terms = String(query || '')
-      .trim()
-      .toLowerCase()
-      .split(/\s+/)
-      .filter(Boolean);
-    if (!terms.length) return [];
-
+  function rank(terms, allowPartial) {
     return (items || [])
       .map(function (item) {
-        return { item: item, score: score(item, terms) };
+        return { item: item, score: score(item, terms, allowPartial) };
       })
       .filter(function (row) {
         return row.score > 0;
@@ -119,6 +127,21 @@
       .map(function (row) {
         return row.item;
       });
+  }
+
+  function search(query) {
+    var terms = String(query || '')
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!terms.length) return [];
+
+    var results = rank(terms, false);
+    // 「路由器 后台」这类多词查询要求每篇同时命中全部词，常常一条都没有；
+    // 退回「命中任意一词、命中越多越靠前」，至少把相关方向给出来。
+    if (!results.length && terms.length > 1) results = rank(terms, true);
+    return results;
   }
 
   function render(terms) {
