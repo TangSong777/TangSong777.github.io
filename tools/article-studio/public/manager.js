@@ -307,17 +307,21 @@
     app.innerHTML = '<main class="hl-login"><div class="hl-login-panel">' +
       '<header class="hl-login-brand"><span class="hanlin-mark" aria-hidden="true">文</span>' +
       '<div class="hl-login-brand-text"><strong>HanLin</strong><h1>管理中心</h1></div></header>' +
-      '<form class="hl-login-card" id="login-form" novalidate><h2>登录</h2>' +
-      '<p class="hl-login-lead">输入访问密码后即可管理文章、审核与发布。</p>' +
+      '<form class="hl-login-card" id="login-form" autocomplete="off"><h2>登录</h2>' +
+      '<p class="hl-login-lead">输入访问密码后即可管理文章、审核与发布，所有改动都会记录在维护日志里。</p>' +
       '<label class="hl-login-field-label" for="login-password"><span>访问密码</span></label>' +
-      '<input id="login-password" type="password" autocomplete="current-password" required aria-describedby="login-msg" placeholder="本机密码">' +
-      '<label class="hl-login-field-label" for="login-totp"' + (totpEnabled === false ? ' hidden' : '') + '><span>动态验证码' +
+      '<input id="login-password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-msg" placeholder="本机密码">' +
+      '<label class="hl-login-field-label" for="login-totp" id="login-totp-label"' + (totpEnabled === false ? ' hidden' : '') + '><span>动态验证码' +
       (totpEnabled ? '' : '（如已启用）') + '</span></label>' +
-      '<input id="login-totp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-describedby="login-msg" placeholder="验证器 App 里的 6 位数字"' + (totpEnabled === false ? ' hidden' : '') + '>' +
-      '<button type="submit">进入工作台</button>' +
-      '<p class="hl-login-msg" id="login-msg" role="status"></p>' +
+      '<input id="login-totp" name="totp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-describedby="login-msg" placeholder="验证器 App 里的 6 位数字"' + (totpEnabled === false ? ' hidden' : '') + '>' +
+      '<button type="submit" id="login-button">进入工作台</button>' +
+      '<p class="hl-login-msg" id="login-msg" role="alert"></p>' +
       '<p class="hl-login-foot">连续多次失败会临时锁定来源地址。</p>' +
       '</form></div></main>';
+    // 原生 required 提示语会跟浏览器语言走，这里统一成中文（与 console 一致）
+    var pwdField = document.getElementById('login-password');
+    pwdField.addEventListener('invalid', function () { this.setCustomValidity('请输入访问密码。'); });
+    pwdField.addEventListener('input', function () { this.setCustomValidity(''); });
     document.getElementById('login-msg').textContent = message || '';
     document.getElementById('login-form').addEventListener('submit', async function (event) {
       event.preventDefault();
