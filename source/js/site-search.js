@@ -161,27 +161,41 @@
     }
 
     setStatus(rows.length + ' 条结果');
-    var html = '<ul class="site-search-list">';
-    rows.forEach(function (item, index) {
-      var heading = '';
-      // 把命中的小节标题单独列出来，比只给正文片段更接近读者想找的东西。
-      for (var i = 0; i < (item.h || []).length; i += 1) {
-        var hit = terms.some(function (term) {
-          return item.h[i].toLowerCase().indexOf(term) !== -1;
-        });
-        if (hit) {
-          heading = item.h[i];
-          break;
-        }
-      }
-      html += '<li><a href="' + escapeHtml(item.u) + '" data-index="' + index + '">';
-      html += '<span class="site-search-title">' + mark(item.t, terms) + '</span>';
-      if (item.g) html += '<span class="site-search-group">' + escapeHtml(item.g) + '</span>';
-      if (heading) html += '<span class="site-search-heading">' + mark(heading, terms) + '</span>';
-      if (item.s) html += '<span class="site-search-excerpt">' + mark(item.s, terms) + '</span>';
-      html += '</a></li>';
+    // 笔记和文章分开列：读者找「那个知识点」和找「那篇博客」是两种意图。
+    var groups = [
+      { label: '主题笔记', items: rows.filter(function (item) { return item.k !== 'post'; }) },
+      { label: '博客文章', items: rows.filter(function (item) { return item.k === 'post'; }) },
+    ].filter(function (group) {
+      return group.items.length > 0;
     });
-    html += '</ul>';
+
+    var html = '';
+    var index = 0;
+    groups.forEach(function (group) {
+      html += '<p class="site-search-sep">' + group.label + ' · ' + group.items.length + '</p>';
+      html += '<ul class="site-search-list">';
+      group.items.forEach(function (item) {
+        var heading = '';
+        // 把命中的小节标题单独列出来，比只给正文片段更接近读者想找的东西。
+        for (var i = 0; i < (item.h || []).length; i += 1) {
+          var hit = terms.some(function (term) {
+            return item.h[i].toLowerCase().indexOf(term) !== -1;
+          });
+          if (hit) {
+            heading = item.h[i];
+            break;
+          }
+        }
+        html += '<li><a href="' + escapeHtml(item.u) + '" data-index="' + index + '">';
+        html += '<span class="site-search-title">' + mark(item.t, terms) + '</span>';
+        if (item.g) html += '<span class="site-search-group">' + escapeHtml(item.g) + '</span>';
+        if (heading) html += '<span class="site-search-heading">' + mark(heading, terms) + '</span>';
+        if (item.s) html += '<span class="site-search-excerpt">' + mark(item.s, terms) + '</span>';
+        html += '</a></li>';
+        index += 1;
+      });
+      html += '</ul>';
+    });
     resultBox.innerHTML = html;
   }
 

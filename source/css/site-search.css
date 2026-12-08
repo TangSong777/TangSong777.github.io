@@ -131,6 +131,17 @@ body.site-search-open { overflow: hidden; }
 /* 这一行同时是 aria-live 播报区，没有结果时不该留一块空白 */
 .site-search-count:empty { display: none; }
 
+.site-search-sep {
+  color: var(--hanlin-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  margin: 10px 0 2px;
+  padding: 0 12px;
+}
+
+.site-search-sep:first-child { margin-top: 0; }
+
 .site-search-list {
   list-style: none;
   margin: 0;
