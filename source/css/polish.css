@@ -547,7 +547,11 @@ body.blog-post-mode .post-toc .active > .nav-link { font-weight: 600; }
 /* 首页右栏 .blog-home-rail 原本 top:22px，而吸顶导航折叠后仍占 0–68px，
    卡片顶端被压在毛玻璃导航条底下——看着像"分块错位"。统一改到导航条下方 16px。 */
 @media (min-width: 992px) {
-  body.blog-home-mode .blog-home-rail { top: 84px; }
+  body.blog-home-mode .blog-home-rail {
+    align-self: start;
+    position: sticky;
+    top: 84px;
+  }
   body.blog-home-mode .blog-home-rail > * { scroll-margin-top: 84px; }
 }
 
@@ -1009,7 +1013,13 @@ body.blog-home-mode .blog-home-feed .post-title { color: var(--reading-deep); fo
   padding: 18px;
 }
 .blog-home-profile { align-items: center; display: flex; flex-direction: column; text-align: center; }
-.blog-home-profile img { border-radius: 50%; height: 106px; margin: 0 0 14px; width: 106px; }
+.blog-home-profile img {
+  border-radius: 50%; height: 106px; margin: 0 0 14px; width: 106px;
+  transition: transform .65s cubic-bezier(.2, .7, .3, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .blog-home-profile img:hover { transform: rotate(360deg); }
+}
 .blog-home-profile h2 { color: var(--reading-deep); font-size: 19px; margin: 0; }
 .blog-home-profile p, .blog-home-side-card p { color: var(--muted); font-size: 13px; line-height: 1.7; margin: 6px 0 0; }
 .blog-home-data { border-top: 1px solid var(--reading-border); display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); margin-top: 16px; padding-top: 14px; width: 100%; }
