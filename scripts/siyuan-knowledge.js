@@ -325,6 +325,119 @@ function injectKnowledgeHero(html, locals) {
   return out;
 }
 
+
+/**
+ * 学习笔记索引页（/siyuan/）的正文是 markdown 嵌套列表，整页只有一个 H1：
+ * NexT 生成的右侧目录只剩「学习笔记」一条，notes-v2 干脆把这张卡在索引页收掉。
+ * 这里在构建期把列表前两层提升成真正的 h2 / h3 ——
+ *   · 第 1 层 = 7 个知识分区      → <h2>
+ *   · 第 2 层 = 分区下的文档/子分区 → <h3>
+ *   · 第 3 层及更深仍是原来的列表链接
+ * 右侧目录因此能列出「分类 + 分类下的文档」，同时全部内链保持不变。
+ */
+function promoteIndexOutline(html) {
+  if (html.indexOf('class="idx-outline"') >= 0) return html;
+  let start = html.indexOf('<section class="siyuan-hero"');
+  if (start < 0) start = html.indexOf('<div class="post-body"');
+  if (start < 0) start = 0;
+  const navMark = html.indexOf('<div class="note-nav-wrap"', start);
+  const limit = navMark > start ? navMark : html.length;
+  const h1 = html.indexOf('<h1 id="', start);
+  if (h1 < 0 || h1 > limit) return html;
+  const ulStart = html.indexOf('<ul>', h1);
+  if (ulStart < 0 || ulStart >= limit) return html;
+
+  const src = html.slice(ulStart);
+  let pos = 0;
+  const ws = /^\s*/;
+  function skip() { pos += ws.exec(src.slice(pos))[0].length; }
+  function take(token) {
+    skip();
+    if (src.slice(pos, pos + token.length) !== token) return false;
+    pos += token.length;
+    return true;
+  }
+  function readAnchor() {
+    if (!take('<a href="')) return null;
+    const close = src.indexOf('">', pos);
+    if (close < 0) return null;
+    const href = src.slice(pos, close);
+    pos = close + 2;
+    const end = src.indexOf('</a>', pos);
+    if (end < 0) return null;
+    const title = src.slice(pos, end);
+    pos = end + 4;
+    return { href, title };
+  }
+  function readItem() {
+    if (!take('<li>')) return null;
+    skip();
+    const wrapped = take('<p>');
+    const anchor = readAnchor();
+    if (!anchor) return null;
+    if (wrapped) take('</p>');
+    const item = { href: anchor.href, title: anchor.title, children: null };
+    skip();
+    if (src.slice(pos, pos + 4) === '<ul>') item.children = readList();
+    skip();
+    if (!take('</li>')) return null;
+    return item;
+  }
+  function readList() {
+    if (!take('<ul>')) return null;
+    const items = [];
+    for (;;) {
+      skip();
+      if (src.slice(pos, pos + 5) === '</ul>') { pos += 5; return items; }
+      const item = readItem();
+      if (!item) return null;
+      items.push(item);
+    }
+  }
+
+  const tree = (function () { try { return readList(); } catch (e) { return null; } })();
+  if (!tree || !tree.length) return html;
+
+  let seq = 0;
+  const head = (level, item) => {
+    seq += 1;
+    return `<h${level} id="idx-${seq}" class="idx-sec idx-sec-${level}">`
+      + `<a href="${item.href}">${item.title}</a></h${level}>`;
+  };
+  const renderDeep = list => list.map(item => `<li><a href="${item.href}">${item.title}</a>`
+    + (item.children && item.children.length ? renderDeep(item.children) : '') + '</li>').join('');
+
+  let outline = '<ul class="idx-outline">';
+  for (const section of tree) {
+    outline += '<li class="idx-section">' + head(2, section);
+    if (section.children && section.children.length) {
+      outline += '<ul class="idx-group">';
+      for (const group of section.children) {
+        outline += '<li class="idx-sub">' + head(3, group);
+        if (group.children && group.children.length) {
+          outline += '<ul class="idx-deep">' + renderDeep(group.children) + '</ul>';
+        }
+        outline += '</li>';
+      }
+      outline += '</ul>';
+    }
+    outline += '</li>';
+  }
+  outline += '</ul>';
+
+  const outlineEnd = ulStart + pos;
+  return html.slice(0, ulStart) + outline + html.slice(outlineEnd);
+}
+
+// 目录（NexT 的 .post-toc）是在 layout 渲染时从 post.content 生成的，
+// 必须赶在 layout 之前把列表提升成 h2/h3，否则右侧目录永远只有「学习笔记」一条。
+hexo.extend.filter.register('after_post_render', data => {
+  if (!data) return data;
+  if (data.source !== 'siyuan/index.md' && data.permalink !== 'siyuan/' && data.path !== 'siyuan/index.html') return data;
+  data.content = promoteIndexOutline(data.content || '');
+  return data;
+});
+
 hexo.extend.filter.register('after_render:html', (html, locals) => {
   if (!cachedStats) {
     cachedStats = countSiteStats();
@@ -333,7 +446,7 @@ hexo.extend.filter.register('after_render:html', (html, locals) => {
   const payload = JSON.stringify(cachedStats).replace(/</g, '\\u003c');
   const tag = `<script>window.__SITE_STATS__=${payload};</script>`;
   let out = html.includes('</head>') ? html.replace('</head>', `${tag}</head>`) : html;
-  if (locals && locals.path === 'siyuan/index.html') out = injectKnowledgeHero(out, locals);
+  if (locals && locals.path === 'siyuan/index.html') out = promoteIndexOutline(injectKnowledgeHero(out, locals));
   return out;
 });
 

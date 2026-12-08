@@ -48,7 +48,7 @@ body.blog-home-mode .blog-home-feed > .post-block {
 @media (prefers-reduced-motion: no-preference) {
   body.blog-home-mode .blog-home-feed > .post-block:hover {
     border-color: var(--green-line);
-    box-shadow: 0 26px 58px rgba(38, 63, 55, .16);
+    box-shadow: 0 26px 58px rgba(45, 34, 33, .16);
     transform: translateY(-4px);
   }
 }
@@ -62,7 +62,7 @@ body.blog-home-mode .blog-home-side-card {
 
 @media (prefers-reduced-motion: no-preference) {
   body.blog-home-mode .blog-home-side-card:hover {
-    box-shadow: 0 18px 38px rgba(38, 63, 55, .13);
+    box-shadow: 0 18px 38px rgba(45, 34, 33, .13);
     transform: translateY(-3px);
   }
 }
@@ -92,7 +92,7 @@ body.blog-post-mode figure.highlight {
   background: rgba(255, 255, 255, .92);
   border: 1px solid var(--line);
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(35, 66, 58, .10);
+  box-shadow: 0 4px 12px rgba(45, 34, 33, .10);
   color: var(--green-deep);
   cursor: pointer;
   display: inline-flex;
@@ -144,7 +144,7 @@ body.blog-post-mode .post-body img {
 
 @media (prefers-reduced-motion: no-preference) {
   body.blog-post-mode .post-body img:hover {
-    box-shadow: 0 16px 40px rgba(35, 66, 58, .18);
+    box-shadow: 0 16px 40px rgba(45, 34, 33, .18);
     transform: scale(1.012);
   }
 }
@@ -171,7 +171,7 @@ body.blog-post-mode .post-body img {
 /* ── 7. 阅读进度条与回顶 ────────────────────────────────────── */
 .reading-progress-bar {
   background: linear-gradient(90deg, var(--green) 0%, var(--pop-amber) 62%, var(--pop-rose) 100%) !important;
-  box-shadow: 0 0 12px rgba(106, 141, 140, .45);
+  box-shadow: 0 0 12px rgba(228, 136, 135, .45);
 }
 
 .back-to-top {
@@ -180,14 +180,14 @@ body.blog-post-mode .post-body img {
 
 @media (prefers-reduced-motion: no-preference) {
   .back-to-top:hover {
-    box-shadow: 0 14px 30px rgba(35, 66, 58, .22);
+    box-shadow: 0 14px 30px rgba(45, 34, 33, .22);
     transform: translateY(-3px);
   }
 }
 
 /* ── 8. 细节 ───────────────────────────────────────────────── */
 ::selection {
-  background: rgba(106, 141, 140, .26);
+  background: rgba(228, 136, 135, .26);
   color: var(--ink-deep);
 }
 
@@ -195,20 +195,20 @@ body.blog-post-mode .post-body img {
 ::-webkit-scrollbar { height: 10px; width: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(77, 117, 114, .26);
+  background: rgba(115, 100, 96, .26);
   background-clip: padding-box;
   border: 2px solid transparent;
   border-radius: 999px;
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(77, 117, 114, .46); background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(115, 100, 96, .46); background-clip: padding-box; }
 
 /* Firefox */
-html { scrollbar-color: rgba(77, 117, 114, .32) transparent; scrollbar-width: thin; }
+html { scrollbar-color: rgba(115, 100, 96, .32) transparent; scrollbar-width: thin; }
 
 /* 标签页 / 分类页的条目也做一点抬升 */
 @media (prefers-reduced-motion: no-preference) {
   body.archive-mode .post-block:hover {
-    box-shadow: 0 18px 40px rgba(38, 63, 55, .12);
+    box-shadow: 0 18px 40px rgba(45, 34, 33, .12);
     transform: translateY(-2px);
   }
 }
@@ -288,7 +288,7 @@ body.siyuan-mode .post-body h2::before {
 body.blog-post-mode .post-body img,
 body.siyuan-mode .post-body img {
   border-radius: 10px;
-  box-shadow: 0 10px 28px rgba(35, 66, 58, .10);
+  box-shadow: 0 10px 28px rgba(45, 34, 33, .10);
   height: auto;
 }
 
@@ -334,7 +334,7 @@ body.blog-post-mode .post-toc-wrap {
   background: var(--surface, #fff);
   border: 1px solid var(--sy-line, #e3ece8);
   border-radius: 14px;
-  box-shadow: 0 10px 30px rgba(35, 66, 58, .05);
+  box-shadow: 0 10px 30px rgba(45, 34, 33, .05);
   margin-top: 2px;
   padding: 0;
   width: 100%;
@@ -354,7 +354,7 @@ body.blog-post-mode .toc-card-head {
 
 body.siyuan-mode .toc-card-head .toc-card-icon,
 body.blog-post-mode .toc-card-head .toc-card-icon {
-  color: var(--green, #4d7572);
+  color: var(--green, #93444d);
   display: inline-flex;
 }
 
@@ -423,7 +423,7 @@ body.siyuan-mode .post-body li > ol {
 }
 
 body.siyuan-mode .post-body li > p { margin: 0; }
-body.siyuan-mode .post-body li::marker { color: var(--green, #4d7572); }
+body.siyuan-mode .post-body li::marker { color: var(--green, #93444d); }
 
 /* --- 15.4 MathJax 公式 --- */
 body.siyuan-mode .post-body mjx-container[display="true"],
@@ -1403,7 +1403,7 @@ body.blog-post-mode .back-to-top {
   background: var(--paper);
   border: 1px solid var(--reading-border);
   border-radius: 999px;
-  box-shadow: 0 6px 18px rgba(45, 67, 59, .10);
+  box-shadow: 0 6px 18px rgba(45, 34, 33, .10);
   color: var(--reading-deep);
   font-variant-numeric: tabular-nums;
   gap: 2px;
@@ -1435,3 +1435,122 @@ body.blog-post-mode .back-to-top:hover {
     bottom: 74px;
   }
 }
+
+/* ── 索引页（/siyuan/）的标题层级与目录卡 ────────────────────────────────
+   索引页正文原来是一棵 markdown 嵌套列表，整页只有 1 个 H1，右侧目录因此
+   只剩「学习笔记」一条，notes-v2.css 索性把目录卡在索引页收掉了。
+   scripts/siyuan-knowledge.js 在构建期把列表前两层提升成 h2（7 个知识分区）
+   / h3（分区下的 28 篇文档），这里补上对应的排版，并让目录卡重新可用。 */
+body.siyuan-mode.is-knowledge-home .post-body ul.idx-outline,
+body.siyuan-mode.is-knowledge-home .post-body ul.idx-group {
+  list-style: none;
+  margin: 0;
+  padding-left: 0;
+}
+body.siyuan-mode.is-knowledge-home .post-body li.idx-section {
+  list-style: none;
+  margin: 0 0 22px;
+}
+body.siyuan-mode.is-knowledge-home .post-body li.idx-sub {
+  list-style: none;
+  margin: 0 0 12px;
+}
+body.siyuan-mode.is-knowledge-home .post-body h2.idx-sec,
+body.siyuan-mode.is-knowledge-home .post-body h3.idx-sec {
+  color: var(--hanlin-ink-strong);
+  letter-spacing: 0;
+  line-height: 1.5;
+  margin: 0 0 6px;
+  padding: 0;
+}
+body.siyuan-mode.is-knowledge-home .post-body h2.idx-sec {
+  font-size: 17px;
+  font-weight: 600;
+}
+body.siyuan-mode.is-knowledge-home .post-body h3.idx-sec {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+body.siyuan-mode.is-knowledge-home .post-body .idx-sec > a {
+  border: 0;
+  color: inherit;
+  text-decoration: none;
+}
+body.siyuan-mode.is-knowledge-home .post-body .idx-sec > a:hover {
+  color: var(--hanlin-accent-ink);
+}
+body.siyuan-mode.is-knowledge-home .post-body ul.idx-deep {
+  list-style: disc;
+  margin: 2px 0 0;
+  padding-left: 1.35em;
+}
+body.siyuan-mode.is-knowledge-home .post-body ul.idx-deep li {
+  margin: 1px 0;
+}
+
+/* 目录卡：索引页的目录是「分类 → 文档」两级，缩进收窄一点才放得下长标题；
+   H1「学习笔记」与页面标题重复，从目录里收掉（标题本身和锚点都还在）。
+   选择器多挂 .siyuan-mode 是为了压过后加载的 notes-v2.css 的同名规则。 */
+/* NexT 的 TOC 是嵌套列表：.nav-level-1 的 <li> 是整棵树的根，隐藏它会把整个
+   目录一起收掉；只收掉它自己的那个「学习笔记」链接。 */
+body.siyuan-mode.is-knowledge-home #nv2-toc .nav-level-1 > .nav-link {
+  display: none;
+}
+body.siyuan-mode.is-knowledge-home #nv2-toc .nav-level-2 > .nav-link {
+  font-weight: 500;
+  padding-left: 10px;
+}
+body.siyuan-mode.is-knowledge-home #nv2-toc .nav-level-3 > .nav-link {
+  padding-left: 22px;
+}
+
+/* ── 14. 暖色一致性收口 ─────────────────────────────────────────────────
+   站点已整体换成暖色令牌（--hanlin-*），但 siyuan-knowledge.css / notes-v2.css
+   / main.css 里还留着旧绿色体系（色相 158–178 的墨绿/雨青）的字面量，肉眼可见的
+   表现为：文章卡投影发青、正文链接下划线是灰绿、目录当前项的圆点光晕发青、移动端
+   抽屉导航的 1px 分隔线是亮蓝；同时「文章卡」在首页是 12px、归档/标签/分类是 20px、
+   笔记页是 8px 三种圆角。本段只统一颜色与圆角/投影强度，不动布局、字号与结构。
+   放在 polish.css 末尾是为了压过同 bundle 里更早的 siyuan-knowledge.css；对更晚加载的
+   notes-v2.css 则靠 html 前缀提高特异性。 */
+body.blog-home-mode .blog-home-feed > .post-block,
+body.blog-home-mode .blog-home-side-card,
+body.blog-post-mode .post-block,
+body.archive-mode .main-inner.archive .post-block,
+body.archive-mode .main-inner.page .post-block,
+body.archive-mode .main-inner.tag .post-block,
+body.archive-mode .main-inner.category .post-block {
+  border-radius: 18px;
+  box-shadow: 0 12px 34px rgba(45, 34, 33, .07);
+}
+/* 笔记页的文章卡 = 单篇的「页面纸」，与归档页的 18px 纸面统一；手机端是全宽
+   通栏卡片（notes-v2.css 里 radius:0），保持不动。 */
+@media (min-width: 992px) {
+  html body.siyuan-mode .post-block {
+    border-radius: 18px;
+    box-shadow: 0 12px 34px rgba(45, 34, 33, .06);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.blog-home-mode .blog-home-feed > .post-block:hover,
+  body.archive-mode .post-block:hover {
+    box-shadow: 0 16px 40px rgba(45, 34, 33, .10);
+  }
+  body.blog-post-mode .post-nav-item:hover { box-shadow: 0 10px 26px rgba(45, 34, 33, .08); }
+  body.blog-post-mode .post-body img:hover { box-shadow: 0 16px 40px rgba(45, 34, 33, .16); }
+  .back-to-top:hover { box-shadow: 0 14px 30px rgba(45, 34, 33, .18); }
+}
+/* 表格容器：投影同样换成暖色 */
+.post-body .table-container { box-shadow: 0 7px 22px rgba(45, 34, 33, .05); }
+/* 正文链接：玫瑰色下划线（原来是灰绿 rgba(95,143,130,.35)） */
+html body.blog-post-mode .post-body a,
+html body.siyuan-mode .post-body a { border-bottom-color: rgba(147, 68, 77, .32); }
+/* 右侧目录当前项的圆点光晕：改用主题玫红 */
+html body.blog-post-mode .post-toc .nav-level-2.active > .nav-link::before,
+html body.blog-post-mode .post-toc .nav-level-2 > .nav-link.active::before,
+html body.siyuan-mode .post-toc .nav-level-2.active > .nav-link::before,
+html body.siyuan-mode .post-toc .nav-level-2 > .nav-link.active::before {
+  box-shadow: 0 0 0 3px rgba(228, 136, 135, .22);
+}
+/* 移动端抽屉导航「站点概览」的亮蓝分隔线（main.css 的 #87daff） */
+.sidebar-inner .sidebar-nav .sidebar-nav-overview,
+#sidebar .sidebar-nav .sidebar-nav-overview { border-bottom-color: var(--hanlin-edge); }

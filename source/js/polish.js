@@ -336,6 +336,17 @@
 
   /* Service Worker：把静态资源缓存到本地，二次打开不再重新下载 CSS/JS。
     只在 https（或 localhost）下注册，失败静默忽略，不影响其它功能。 */
+  function setupKnowledgeIndexToc() {
+    /* 索引页正文在构建期被提升成 7 个 h2 + 28 个 h3（见 scripts/siyuan-knowledge.js
+       的 promoteIndexOutline），目录卡终于有内容可列。notes-v2.css 为了省版面在索引页
+       用 display:none !important 把它收掉了，而它比 polish.css 后加载，所以这里用
+       行内 !important 重新打开，不能再靠样式表覆盖。 */
+    if (!document.body.classList.contains('is-knowledge-home')) return;
+    var toc = document.getElementById('nv2-toc');
+    if (!toc) return;
+    toc.style.setProperty('display', 'block', 'important');
+  }
+
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
@@ -350,6 +361,7 @@
     setupCodeCopy();
     setupReadingTime();
     setupTocCard();
+    setupKnowledgeIndexToc();
     normalizeTableWraps();
     markScrollableTables();
     setupAnchorScroll();
