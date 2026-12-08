@@ -347,6 +347,27 @@
     toc.style.setProperty('display', 'block', 'important');
   }
 
+  /* 沉浸阅读：隐藏右侧栏与目录，正文居中加宽。偏好存 localStorage。 */
+  function setupReaderMode() {
+    if (!document.body.classList.contains('blog-post-mode')) return;
+    var btn = document.createElement('button');
+    btn.className = 'reader-toggle';
+    btn.type = 'button';
+    btn.title = '沉浸阅读：隐藏侧栏与目录';
+    btn.setAttribute('aria-label', '切换沉浸阅读模式');
+    btn.textContent = '◧';
+    function apply(on) {
+      document.body.classList.toggle('reader-mode', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      try { localStorage.setItem('readerMode', on ? '1' : '0'); } catch (e) {}
+    }
+    btn.addEventListener('click', function () {
+      apply(!document.body.classList.contains('reader-mode'));
+    });
+    document.body.appendChild(btn);
+    try { if (localStorage.getItem('readerMode') === '1') apply(true); } catch (e) {}
+  }
+
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
@@ -365,6 +386,7 @@
     normalizeTableWraps();
     markScrollableTables();
     setupAnchorScroll();
+    setupReaderMode();
     registerServiceWorker();
   });
 })();
