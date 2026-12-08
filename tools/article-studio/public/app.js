@@ -442,7 +442,14 @@ async function api(path, options = {}) {
   pendingRequests += 1;
   updateLoadingBar();
   try {
-    const response = await fetch(path, { ...options, headers });
+    let response;
+    try {
+      response = await fetch(path, { ...options, headers });
+    } catch (networkError) {
+      // 断网 / 服务停了时 fetch 直接抛 TypeError，原文是英文 "Failed to fetch"，
+      // 换成中文，免得用户以为是自己点错了。
+      throw new Error('网络已断开，请检查网络后重试。');
+    }
     const data = await response.json();
     if (!response.ok) {
       if (response.status === 401 && state.authMode === 'password' && path !== '/api/login') showLoginDialog();
@@ -492,6 +499,7 @@ async function login(event) {
 }
 
 function toast(message, isError = false) {
+  if (typeof message === 'string' && /failed to fetch|networkerror|load failed|network connection was lost|net::err_/i.test(message)) message = '网络已断开，请检查网络后重试。';
   const element = $('#toast');
   element.textContent = message;
   element.className = `toast show${isError ? ' error' : ''}`;

@@ -39,6 +39,37 @@
       return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
     } catch (e) { return ''; }
   }
+  // 断网时 fetch 抛出的只有英文 "Failed to fetch"，直接弹给用户看不懂；
+  // 统一换成中文提示，服务端返回的中文错误原样保留。
+  var NETWORK_ERROR_TEXT = '网络已断开，请检查网络后重试。';
+  function friendlyError(error) {
+    var text = error && error.message ? String(error.message) : '';
+    if (!text) return '操作失败，请重试。';
+    if (/(failed to fetch|networkerror|load failed|network connection was lost|net::err_|the operation was aborted|fetch failed)/i.test(text)) return NETWORK_ERROR_TEXT;
+    return text;
+  }
+  // 手机上文章列表是横向滚动条：第三张卡被右边缘裁一半时没有任何提示，
+  // 用左右遮罩渐隐告诉用户「还能往右滑」，滑到端点自动收回。
+  var railFadeFrame = 0;
+  function syncRailFade(list) {
+    if (!list || !list.classList) return;
+    var max = list.scrollWidth - list.clientWidth;
+    // 阈值 8px：列表首帧会因 scroll-snap 停在 6px 左右，太小的阈值会让
+    // 左侧渐隐在「已经到最左」时仍然亮起，看起来像第一张卡缺了一块。
+    list.classList.toggle('is-fade-left', list.scrollLeft > 8);
+    list.classList.toggle('is-fade-right', max - list.scrollLeft > 8);
+  }
+  function syncAllRailFades() {
+    var lists = app.querySelectorAll('.doc-rail-list');
+    for (var i = 0; i < lists.length; i += 1) syncRailFade(lists[i]);
+  }
+  function scheduleRailFade() {
+    if (railFadeFrame) return;
+    railFadeFrame = window.requestAnimationFrame(function () {
+      railFadeFrame = 0;
+      syncAllRailFades();
+    });
+  }
   var flushSequence = 0;
   function flushStudio() {
     return new Promise(function (resolve, reject) {
@@ -58,7 +89,7 @@
       function onMessage(event) {
         if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
         if (!event.data || event.data.type !== 'studio-flushed' || event.data.requestId !== requestId) return;
-        finish(event.data.ok === false ? new Error(event.data.message || '保存失败') : null);
+        finish(event.data.ok === false ? new Error(event.data.message ? friendlyError({ message: event.data.message }) : '保存失败') : null);
       }
       timer = setTimeout(function () { finish(new Error('等待编辑器保存超时，请重试')); }, 8000);
       window.addEventListener('message', onMessage);
@@ -67,6 +98,7 @@
   }
 
   function toast(text, isError) {
+    if (typeof text === 'string' && text) text = friendlyError({ message: text });
     state.message = text;
     var el = document.getElementById('toast');
     if (el) {
@@ -275,13 +307,13 @@
     app.innerHTML = '<main class="hl-login"><div class="hl-login-panel">' +
       '<header class="hl-login-brand"><span class="hanlin-mark" aria-hidden="true">文</span>' +
       '<div class="hl-login-brand-text"><strong>HanLin</strong><h1>管理中心</h1></div></header>' +
-      '<form class="hl-login-card" id="login-form"><h2>登录</h2>' +
+      '<form class="hl-login-card" id="login-form" novalidate><h2>登录</h2>' +
       '<p class="hl-login-lead">输入访问密码后即可管理文章、审核与发布。</p>' +
       '<label class="hl-login-field-label" for="login-password"><span>访问密码</span></label>' +
-      '<input id="login-password" type="password" autocomplete="current-password" required placeholder="本机密码">' +
+      '<input id="login-password" type="password" autocomplete="current-password" required aria-describedby="login-msg" placeholder="本机密码">' +
       '<label class="hl-login-field-label" for="login-totp"' + (totpEnabled === false ? ' hidden' : '') + '><span>动态验证码' +
       (totpEnabled ? '' : '（如已启用）') + '</span></label>' +
-      '<input id="login-totp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="验证器 App 里的 6 位数字"' + (totpEnabled === false ? ' hidden' : '') + '>' +
+      '<input id="login-totp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-describedby="login-msg" placeholder="验证器 App 里的 6 位数字"' + (totpEnabled === false ? ' hidden' : '') + '>' +
       '<button type="submit">进入工作台</button>' +
       '<p class="hl-login-msg" id="login-msg" role="status"></p>' +
       '<p class="hl-login-foot">连续多次失败会临时锁定来源地址。</p>' +
@@ -293,6 +325,14 @@
       var submit = event.currentTarget.querySelector('[type=submit]');
       var password = document.getElementById('login-password');
       var totpInput = document.getElementById('login-totp');
+      if (!password.value) {
+        // 不靠浏览器原生气泡（它跟浏览器语言走，中文用户会看到英文），
+        // 用页面自己的提示位给出中文并聚焦。
+        msg.textContent = '请输入访问密码。';
+        password.setAttribute('aria-invalid', 'true');
+        password.focus();
+        return;
+      }
       msg.textContent = '登录中…';
       submit.disabled = true;
       try {
@@ -310,12 +350,23 @@
           var reason = data.message || data.error || '登录失败';
           msg.textContent = reason;
           var field = /验证码/.test(reason) && !totpInput.closest('[hidden]') ? totpInput : password;
+          field.setAttribute('aria-invalid', 'true');
           field.focus();
           field.select();
         }
       } catch (e) { msg.textContent = '网络异常，请重试'; }
       finally { submit.disabled = false; }
     });
+    var clearInvalid = function (input) {
+      if (!input) return;
+      input.addEventListener('input', function () {
+        input.removeAttribute('aria-invalid');
+        var tip = document.getElementById('login-msg');
+        if (tip && tip.textContent === '请输入访问密码。') tip.textContent = '';
+      });
+    };
+    clearInvalid(document.getElementById('login-password'));
+    clearInvalid(document.getElementById('login-totp'));
   }
 
   /* ---------------- 数据 ---------------- */
@@ -341,7 +392,7 @@
       if (state.view === 'privacy' && state.privacyTab === 'history') render();
     } catch (error) {
       var status = document.getElementById('history-loading');
-      if (status) status.textContent = error.message || '读取失败';
+      if (status) status.textContent = friendlyError(error);
       var retry = app.querySelector('[data-action=load-history]');
       if (retry) retry.hidden = false;
     } finally {
@@ -394,7 +445,7 @@
       if (state.view === 'privacy' && state.privacyTab === 'history' && !state.historyLoaded) await showHistoryPrivacy();
     } catch (error) {
       if (sequence !== loadSequence || error.message === 'unauthorized') return;
-      if (app.querySelector('.topbar')) toast(error.message);
+      if (app.querySelector('.topbar')) toast(friendlyError(error));
       else renderLogin(null, '连接失败，请重试。');
     }
   }
@@ -536,7 +587,7 @@
       try {
         await saveArticleOrder(byDate, '已恢复按发布时间排序。');
       } catch (error) {
-        toast(error.message, true);
+        toast(friendlyError(error), true);
       }
       return;
     }
@@ -558,7 +609,7 @@
     try {
       await saveArticleOrder(order, '显示顺序已更新。');
     } catch (error) {
-      toast(error.message, true);
+      toast(friendlyError(error), true);
     }
   }
 
@@ -872,6 +923,7 @@
       var el = document.getElementById('toast');
       if (el) { el.textContent = state.message; el.classList.add('is-on'); }
     }
+    scheduleRailFade();
   }
 
   /* ---------------- 交互 ---------------- */
@@ -1084,7 +1136,7 @@
             toast('有 ' + flagged.length + ' 篇文章含敏感内容待确认，正在打开第一篇。', true);
             await openEditor(flagged[0]);
           } else {
-            toast(publishError.message, true);
+            toast(friendlyError(publishError), true);
           }
         } finally {
           target.disabled = false;
@@ -1229,7 +1281,7 @@
         return;
       }
     } catch (error) {
-      if (error.message !== 'unauthorized') toast(error.message || '操作失败');
+      if (error.message !== 'unauthorized') toast(friendlyError(error), true);
     }
   });
 
@@ -1258,6 +1310,13 @@
 
   app.addEventListener('pointerover', prewarmOnIntent);
   app.addEventListener('focusin', prewarmOnIntent);
+  app.addEventListener('scroll', function (event) {
+    var target = event.target;
+    if (target && target.classList && target.classList.contains('doc-rail-list')) syncRailFade(target);
+  }, true);
+  window.addEventListener('resize', scheduleRailFade);
+  if (window.MutationObserver) new MutationObserver(scheduleRailFade).observe(app, { childList: true, subtree: true });
+  scheduleRailFade();
   window.addEventListener('resize', scheduleStudioPosition);
   window.addEventListener('scroll', scheduleStudioPosition, { passive: true });
   loadAll();
