@@ -632,6 +632,7 @@ small { font-size: 12px; }
 .terminal-hint { margin: 0; }
 
 .terminal-host {
+  position: relative;
   height: min(52vh, 520px);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -639,6 +640,22 @@ small { font-size: 12px; }
   padding: 8px;
   overflow: hidden;
 }
+
+/* 未连接时的空状态提示：xterm 尚未挂载前，终端区不再是空白框 */
+.terminal-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+  text-align: center;
+  pointer-events: none;
+}
+.terminal-empty[hidden] { display: none; }
 
 .terminal-card:fullscreen,
 .terminal-host:fullscreen { height: 100vh; border-radius: 0; }
@@ -758,27 +775,63 @@ small { font-size: 12px; }
 
 .net-table .net-empty { color: var(--muted); }
 
-.net-virtual-row td {
-  padding: 10px 14px;
-  font-size: 12px;
-  color: var(--muted);
-  background: var(--surface);
-  border-top: 1px dashed var(--line);
-}
-
+/* 表格外的补充说明（虚拟网卡折叠数、ZeroTier 地址），不占数据行 */
 .net-note {
   margin: 0;
   padding: 10px 14px;
   font-size: 12px;
+  line-height: 1.6;
   color: var(--muted);
+  white-space: pre-line;
   border-top: 1px solid var(--line);
   background: var(--surface);
 }
 
 @media (max-width: 720px) {
-  .net-table { font-size: 12px; }
-  .net-table th, .net-table td { padding: 9px 10px; }
-  .net-table .addr-v6 { font-size: 11px; }
+  /* 窄屏把网络表格改成一行一卡的堆叠布局：
+     5 列固定百分比硬挤会让网卡名/IPv4/IPv6 互相重叠、速率被截断 */
+  .net-table, .net-table tbody, .net-table tr, .net-table td { display: block; }
+  .net-table thead { display: none; }
+  .net-table { font-size: 12.5px; }
+  .net-table tr {
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-areas: "name name" "v4 v4" "v6 v6" "down up";
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 10px 14px;
+  }
+  .net-table tr:first-child { border-top: 0; }
+  .net-table td { border-bottom: 0; padding: 1px 0; }
+  .net-table td:nth-child(1) { grid-area: name; margin-bottom: 2px; }
+  .net-table td:nth-child(2) { grid-area: v4; }
+  .net-table td:nth-child(3) { grid-area: v6; }
+  .net-table td:nth-child(4) { grid-area: down; }
+  .net-table td:nth-child(5) { grid-area: up; }
+  .net-table td:nth-child(2)::before { content: "IPv4 "; }
+  .net-table td:nth-child(3)::before { content: "IPv6 "; }
+  .net-table td:nth-child(4)::before { content: "下行 "; }
+  .net-table td:nth-child(5)::before { content: "上行 "; }
+  .net-table td:nth-child(2)::before,
+  .net-table td:nth-child(3)::before,
+  .net-table td:nth-child(4)::before,
+  .net-table td:nth-child(5)::before { color: var(--muted); font-size: 11px; }
+  .net-table td:nth-child(2),
+  .net-table td:nth-child(3) { color: var(--ink); font-size: 12px; }
+  .net-table td:nth-child(4),
+  .net-table td:nth-child(5) {
+    padding-top: 5px;
+    color: var(--muted);
+    font-size: 12px;
+    overflow: visible;
+    text-align: left;
+    text-overflow: clip;
+    white-space: normal;
+  }
+  .net-table td:nth-child(5) { text-align: right; }
+  .net-table td.rate { text-align: left; }
+  .net-table .addr { white-space: pre-line; overflow-wrap: anywhere; }
+  .net-table .addr-v6 { font-size: 11.5px; }
+  .net-note { padding: 9px 14px; }
 }
 
 /* ---------------------------------------------------------------- 串流时段两行布局 */
@@ -860,6 +913,9 @@ small { font-size: 12px; }
 @media (max-width: 720px) {
   .seg-table { font-size: 12px; }
   .seg-table th, .seg-table td { padding: 7px 8px; }
+  /* 时间线气泡是 hover-only 的（触屏用不到），但 240px 宽的隐藏气泡会把页面撑出横向滚动：
+     窄屏直接不生成，溢出归零；明细仍可在「时段明细」里看 */
+  .seg-bar::after, .seg-fold::after { display: none; }
 }
 
 /* ============ 多色相：组件分色 ============ */
@@ -1207,6 +1263,8 @@ small { font-size: 12px; }
 .ghost:hover { background: var(--surface-hover); }
 .ghost.active, .ghost[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-deep); }
 .ghost.danger { border-color: var(--bad-line); color: var(--bad); }
+/* 不可用的次要按钮：明显变灰并取消 hover，避免看起来仍可点 */
+.ghost:disabled, .ghost[disabled] { background: var(--surface); border-color: var(--line); color: var(--muted); cursor: not-allowed; opacity: .45; pointer-events: none; }
 
 .shell { min-height: calc(100svh - var(--header-height)); grid-template-columns: 184px minmax(0, 1fr); }
 .sidebar { height: calc(100svh - var(--header-height)); top: var(--header-height); background: var(--canvas); }
@@ -1268,6 +1326,12 @@ small { font-size: 12px; }
   .topbar .brand-text small { max-width: calc(100vw - 86px); }
   .topbar-actions { flex: 0 1 auto; flex-wrap: wrap; gap: 5px; max-width: 100%; }
   .topbar-actions .ghost, .live-state { font-size: 12px; padding-inline: 7px; }
+  /* 顶栏状态文案会随连接状态变化（连接中/更新于 xx:xx:xx/刷新失败），
+     必须保持单行 + 超长省略，否则「退出登录」会被挤到第二行、整页下移（实测 CLS 0.27） */
+  .topbar-actions { flex-wrap: nowrap; }
+  .topbar-actions .ghost { flex: none; white-space: nowrap; }
+  .topbar-actions .live-state { flex: 1 1 auto; min-width: 0; }
+  .topbar-actions .live-state #updated-at { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sidebar { top: 0; }
   .nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .nav-item { min-height: 35px; padding: 4px 6px; }
@@ -1276,12 +1340,132 @@ small { font-size: 12px; }
   .overview-head { min-height: 76px; padding-block: 13px; }
   .metrics { gap: 8px; }
   .metrics > .metric-card { padding: 11px; }
-  .metric-card .facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .metric-card .facts dt:not(:first-child) { margin-top: 4px; }
-  .metric-card .facts dd { text-align: left; }
+  /* KPI 卡在 390px 宽下内容区只有约 150px：保留「标签左 / 值右」同行排布，
+     只有长值（型号、交换分区）才换行并右对齐，避免每条被拆成上下两行、整卡被撑高 */
+  .metric-card .facts { grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; }
+  .metric-card .facts dd { overflow: visible; overflow-wrap: break-word; text-align: right; text-overflow: clip; white-space: normal; }
   .panels { grid-template-columns: minmax(0, 1fr); }
   .card { padding: 14px; }
 }
+@media (max-width: 720px) {
+  /* 服务表在窄屏 7 列硬挤成横向滚动（右侧「日志」被截到屏幕外），
+     改成一行一卡的堆叠布局：单元名 + 日志按钮一行，状态/内存/定时/时间分行 */
+  .service-table-wrap { overflow: visible; }
+  .service-table-wrap table { min-width: 0; }
+  .services table, .services tbody, .services tr, .services td { display: block; }
+  .services thead { display: none; }
+  .services tbody tr[data-unit] {
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: 5px 10px;
+    grid-template-areas:
+      "unit action"
+      "state mem"
+      "timer next"
+      "last last";
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 11px 12px;
+  }
+  .services tbody tr[data-unit] > td { border: 0; padding: 0; }
+  .services tbody tr[data-unit] > td:nth-child(1) { font-size: 13.5px; font-weight: 700; grid-area: unit; }
+  .services tbody tr[data-unit] > td:nth-child(2) { grid-area: state; }
+  .services tbody tr[data-unit] > td:nth-child(3) { grid-area: mem; }
+  .services tbody tr[data-unit] > td:nth-child(4) { grid-area: timer; }
+  .services tbody tr[data-unit] > td:nth-child(5) { grid-area: last; border-top: 1px dashed var(--line); padding-top: 5px; }
+  .services tbody tr[data-unit] > td:nth-child(6) { grid-area: next; text-align: right; }
+  .services tbody tr[data-unit] > td:nth-child(7) { grid-area: action; }
+  .services tbody tr[data-unit] > td:nth-child(3)::before { content: "内存 "; }
+  .services tbody tr[data-unit] > td:nth-child(4)::before { content: "定时 "; }
+  .services tbody tr[data-unit] > td:nth-child(5)::before { content: "上次运行 "; }
+  .services tbody tr[data-unit] > td:nth-child(6)::before { content: "下次执行 "; }
+  .services tbody tr[data-unit] > td:nth-child(3)::before,
+  .services tbody tr[data-unit] > td:nth-child(4)::before,
+  .services tbody tr[data-unit] > td:nth-child(5)::before,
+  .services tbody tr[data-unit] > td:nth-child(6)::before { color: var(--muted); font-size: 11px; }
+  .services tbody tr[data-unit] > td:nth-child(3),
+  .services tbody tr[data-unit] > td:nth-child(4),
+  .services tbody tr[data-unit] > td:nth-child(5),
+  .services tbody tr[data-unit] > td:nth-child(6) { color: var(--muted); font-size: 12px; }
+  .services tbody tr.service-group-row { display: block; border-top: 0; padding: 12px 12px 4px; }
+  .services tbody tr.service-group-row > td { border: 0; padding: 0; }
+  .services .service-group-title { font-size: 13px; }
+  .services .service-group-hint { font-size: 11.5px; }
+}
+
+/* ---- v60：交互反馈 + 手机端触摸目标 ---- */
+.conn-banner {
+  background: var(--bad-soft);
+  border-bottom: 1px solid var(--bad-line);
+  color: var(--bad);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin: 0;
+  padding: 9px 16px;
+  text-align: center;
+}
+.conn-banner[hidden] { display: none; }
+
+.services tbody tr:active { background: var(--accent-wash); }
+.services tbody tr:focus-within { background: var(--accent-wash); }
+
+.ghost:active:not(:disabled):not(.active) { background: var(--accent-soft); border-color: var(--accent-line); }
+.ghost.danger:active:not(:disabled) { background: var(--bad-soft); }
+.nav-item:active { background: var(--accent-soft); }
+.toggle:hover { color: var(--accent-deep); }
+
+@media (max-width: 720px) {
+  /* 所有可点控件 ≥44px 触摸目标 */
+  .topbar .ghost,
+  .nav-item,
+  .live-state,
+  .log-actions select,
+  .log-actions .ghost,
+  .services .ghost,
+  .terminal-toolbar .ghost,
+  .log-filter {
+    min-height: 44px;
+  }
+  .topbar .ghost,
+  .log-actions .ghost,
+  .services .ghost,
+  .terminal-toolbar .ghost { padding-block: 9px; }
+  .nav-item { padding-block: 10px; }
+  .live-state { padding-block: 6px; }
+
+  /* 日志工具条：选择服务独占一行，其余 2×2 等宽网格，避免换行错位 */
+  .log-actions {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  #log-unit { grid-column: 1 / -1; width: 100%; }
+  #log-lines { width: 100%; }
+  .log-actions .toggle {
+    align-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--hanlin-control-radius);
+    display: inline-flex;
+    gap: 8px;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 10px;
+  }
+  .log-actions .toggle input { height: 18px; width: 18px; }
+  /* 服务表「日志」与终端 A−/A+ 只有 43px 宽，补齐到 44×44 */
+  .services .ghost, #terminal-font-dec, #terminal-font-inc { min-width: 44px; }
+  .log-filter { width: 100%; }
+
+  /* KPI facts：12px + 8px 列距；长值整行展示，不把 rock-5b-plus 拆成 3 行 */
+  .metric-card .facts { column-gap: 8px; font-size: 12px; }
+  .metric-card .facts .fact-wide { grid-column: 1 / -1; margin-top: -2px; text-align: left; }
+
+  .skip-link { align-items: center; display: inline-flex; min-height: 44px; }
+
+  /* sticky 侧栏（手机为 2 行网格导航）增高后，锚点跳转别把标题顶到导航下面 */
+  .section { scroll-margin-top: 124px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; }
 }
