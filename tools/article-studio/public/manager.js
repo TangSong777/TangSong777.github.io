@@ -414,6 +414,10 @@
       state.totpEnabled = config.totpEnabled;
       if (config.authenticated === false) { renderLogin(config); return; }
       state.token = config.token || '';
+      try {
+        var deepView = String(location.hash || '').replace(/^#\/?/, '');
+        if (deepView === 'review' || deepView === 'privacy') state.view = deepView;
+      } catch (error) {}
       var failed = [];
       var safe = function (promise, fallback, label) {
         return promise.catch(function (error) {
@@ -1057,6 +1061,7 @@
         state.view = wanted;
       }
       state.editing = null;
+      try { history.replaceState(null, "", "#/" + state.view); } catch (error) {}
       if (state.view === 'articles' && state.articleMode !== 'order') state.articleMode = 'edit';
       if (state.view === 'articles' && state.articleMode !== 'order') {
         // Round 71：不再显示中间的文章列表卡片，点「文章」直接打开工作台看正文
