@@ -239,10 +239,10 @@ function showLogin(message = '') {
   $('login-title').append(title);
   $('login-view').hidden = false;
   $('console-view').hidden = true;
-  $('login-message').textContent = message;
-  $('password').value = '';
-  if ($('totp')) $('totp').value = '';
-  $('password').focus();
+  $('login-msg').textContent = message;
+  $('login-password').value = '';
+  if ($('login-totp')) $('login-totp').value = '';
+  $('login-password').focus();
   clearTimeout(state.streamFallback);
   cancelAnimationFrame(state.statusFrame);
   state.statusFrame = 0;
@@ -281,21 +281,21 @@ function showConsole() {
 }
 
 /* 原生必填校验的提示语跟随浏览器语言（英文环境下是 "Please fill out this field."），统一成中文 */
-$('password').addEventListener('invalid', () => {
-  $('password').setCustomValidity('请输入访问密码。');
+$('login-password').addEventListener('invalid', () => {
+  $('login-password').setCustomValidity('请输入访问密码。');
 });
-$('password').addEventListener('input', () => {
-  $('password').setCustomValidity('');
+$('login-password').addEventListener('input', () => {
+  $('login-password').setCustomValidity('');
 });
 
 $('login-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = $('login-button');
   button.disabled = true;
-  $('login-message').textContent = '';
+  $('login-msg').textContent = '';
   try {
-    const payload = { password: $('password').value };
-    if (!$('totp').hidden) payload.totp = $('totp').value.trim();
+    const payload = { password: $('login-password').value };
+    if (!$('login-totp').hidden) payload.totp = $('login-totp').value.trim();
     const result = await api('/api/login', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -303,19 +303,19 @@ $('login-form').addEventListener('submit', async (event) => {
     state.csrfToken = result.csrfToken;
     showConsole();
   } catch (error) {
-    $('login-message').textContent = error.status
+    $('login-msg').textContent = error.status
       ? error.message
       : '无法连接服务，请检查网络后重试。';
     // 服务端要求验证码、但 TOTP 字段因首屏 config 没加载到而隐藏时，先补显再聚焦，
     // 否则用户看不到输入框、只能反复提交（f5 复现的卡死态）。
     if (error.status === 401 && /验证码/.test(error.message)) {
-      $('totp-label').hidden = false;
-      $('totp').hidden = false;
-      $('totp').value = '';
-      $('totp').focus();
+      $('login-totp-label').hidden = false;
+      $('login-totp').hidden = false;
+      $('login-totp').value = '';
+      $('login-totp').focus();
     } else {
-      $('password').value = '';
-      $('password').focus();
+      $('login-password').value = '';
+      $('login-password').focus();
     }
   } finally {
     button.disabled = false;
@@ -2028,8 +2028,8 @@ window.addEventListener('resize', () => {
     state.allowWrite = config.allowWrite;
     $('terminal-readonly').hidden = !config.allowWrite;
     if (config.totpEnabled) {
-      $('totp-label').hidden = false;
-      $('totp').hidden = false;
+      $('login-totp-label').hidden = false;
+      $('login-totp').hidden = false;
     }
     if (config.authenticated) {
       state.csrfToken = config.csrfToken;
