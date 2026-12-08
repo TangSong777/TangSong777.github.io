@@ -17,6 +17,7 @@
     submissions: [],
     editing: null,
     articleMode: 'edit',
+    articleQuery: '',
     reviewTab: 'pending',
     privacyTab: 'notes',
     message: '',
@@ -621,21 +622,49 @@
     }
   }
 
-  function viewEditor() {
-    // 编辑器由常驻 iframe 承载（见 ensureStudioFrame）；左边是文档栏，
-    // 保存/上传统一放在顶栏，切文章不再弹确认也不再丢改动。
+  function filteredArticles() {
+    var query = String(state.articleQuery || '').trim().toLowerCase();
+    var list = orderedArticles();
+    if (!query) return list;
+    return list.filter(function (item) {
+      return String(item.title || '').toLowerCase().indexOf(query) !== -1;
+    });
+  }
+
+  function renderDocRows(list) {
     var current = state.editing ? state.editing.path : '';
-    var rows = orderedArticles().map(function (item) {
+    return list.map(function (item) {
       return '<button class="doc-item' + (item.path === current ? ' is-active' : '') + '" data-action="edit" data-path="' + esc(item.path) + '">' +
         '<span class="doc-name">' + esc(item.title) + '</span>' +
         '<span class="doc-meta">' + esc(item.date || fmt(item.updatedAt)) + '</span></button>';
     }).join('');
+  }
+
+  function refreshDocRail() {
+    var rail = app.querySelector('.doc-rail');
+    if (!rail) return;
+    var list = filteredArticles();
+    var head = rail.querySelector('.doc-rail-head h2');
+    if (head) head.textContent = '文章列表（' + list.length + (state.articleQuery ? ' / ' + orderedArticles().length : '') + '）';
+    var listEl = rail.querySelector('.doc-rail-list');
+    if (listEl) {
+      listEl.innerHTML = renderDocRows(list) || '<p class="empty">没有匹配的文章</p>';
+      syncRailFade(listEl);
+    }
+  }
+
+  function viewEditor() {
+    // 编辑器由常驻 iframe 承载（见 ensureStudioFrame）；左边是文档栏，
+    // 保存/上传统一放在顶栏，切文章不再弹确认也不再丢改动。
+    var list = filteredArticles();
+    var rows = renderDocRows(list);
     return '<section class="editor-layout">' +
-      '<aside class="doc-rail"><div class="doc-rail-head"><h2>文章列表（' + state.articles.length + '）</h2>' +
+      '<aside class="doc-rail"><div class="doc-rail-head"><h2>文章列表（' + list.length + (state.articleQuery ? ' / ' + orderedArticles().length : '') + '）</h2>' +
       '<span class="doc-rail-actions">' +
       '<button class="btn tiny" data-action="article-mode" data-mode="order">排序</button>' +
       '<button class="btn tiny" data-action="new-article">新建</button></span></div>' +
-      '<div class="doc-rail-list">' + (rows || '<p class="empty">还没有文章</p>') + '</div></aside>' +
+      '<input class="doc-rail-search" data-action="article-search" type="text" value="' + esc(state.articleQuery || '') + '" placeholder="筛选文章…" autocomplete="off">' +
+      '<div class="doc-rail-list">' + (rows || '<p class="empty">没有匹配的文章</p>') + '</div></aside>' +
       '<div class="editor-pane"><div id="studioHost" class="studio-host"></div></div></section>';
   }
 
@@ -1007,6 +1036,14 @@
       render();
       toast('已删除，列表已刷新。');
     }).catch(function () { render(); });
+  });
+
+  app.addEventListener('input', function (event) {
+    var target = event.target;
+    if (target && target.getAttribute && target.getAttribute('data-action') === 'article-search') {
+      state.articleQuery = String(target.value || '');
+      refreshDocRail();
+    }
   });
 
   app.addEventListener('change', function (event) {
