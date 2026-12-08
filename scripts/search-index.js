@@ -22,7 +22,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const BODY_CHARS = 200;
+const BODY_CHARS = 800;
 const HEADING_LIMIT = 40;
 // 思源导出会在文末补三节引用块，它们不是正文小节。
 const REFERENCE_TITLES = ['文档关系', '本文引用', '反向引用'];
