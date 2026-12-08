@@ -1602,8 +1602,16 @@ body.blog-post-mode .post-body pre {
 .reader-toggle:hover { transform: translateY(-2px); }
 body.reader-mode .reader-toggle { background: var(--green); color: #fff; border-color: var(--green); }
 body.reader-mode .sidebar { display: none; }
-body.reader-mode .main-inner { max-width: 860px; margin: 0 auto; padding: 0 28px; }
-body.reader-mode .post-body { font-size: 17px; }
+/* 笔记页 .main-inner 是 grid + !important 宽 1200，必须同级改单列 */
+body.reader-mode.siyuan-mode .main-inner {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto !important;
+  max-width: 900px !important;
+  width: 100% !important;
+  padding: 40px 24px 0 !important;
+}
+body.reader-mode.siyuan-mode .main-inner > #aside-content { display: none !important; }
+body.reader-mode .post-body p { font-size: 17px; }
 @media (max-width: 991px) {
   .reader-toggle { display: none; }
 }
