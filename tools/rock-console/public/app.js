@@ -2062,6 +2062,7 @@ window.addEventListener('resize', () => {
   const activate = (targetId) => {
     if (targetId === activeId) return;
     activeId = targetId;
+    try { history.replaceState(null, String(), "#" + targetId); } catch (error) {}
     for (const item of items) {
       const active = item.dataset.target === targetId;
       item.classList.toggle('active', active);
@@ -2104,4 +2105,11 @@ window.addEventListener('resize', () => {
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', schedule);
   if ('ResizeObserver' in window) new ResizeObserver(schedule).observe($('console-content'));
+
+  const initial = location.hash.slice(1);
+  const initialSection = initial ? document.getElementById(initial) : null;
+  if (initialSection && initialSection.classList.contains('section')) {
+    initialSection.scrollIntoView({ block: 'start' });
+    activate(initial);
+  }
 })();
