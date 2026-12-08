@@ -3199,3 +3199,52 @@ body.archive-mode .main {
     max-width: 100%;
   }
 }
+
+/* ==== 代码块行号栏：固定宽度，正文左缘不再随行号位数跳动 ====
+   实测（已归档的 openwrt 笔记，44 个代码块）：gutter 宽 67..193px 不等，
+   代码正文起始 x 在 259..358 之间飘，同一页相邻两块左缘能差 100px，像错版。
+   原因：figure.highlight 里的 table 是 width:auto，行号列按 max-content 分宽度，
+   而 code 列的 pre 允许溢出，浏览器的自动布局把多余宽度大比例分给了行号列
+   （只有 1 行行号的块也能占到 75..153px）。
+   改成 table-layout:fixed + 固定行号宽度后，整站所有代码块正文统一落在同一竖线上。 */
+/* notes-v2.css 里 `body.siyuan-mode .post-body table { width:auto; min-width:100% }`
+   特异性比这里高，会把下面这条盖掉：手机上一遇到超长代码行，表格就按内容撑到
+   380/603px 整块溢出卡片（实测 3 块）。行号栏对齐必须锁死，这里用 !important 压过去。 */
+figure.highlight table {
+  table-layout: fixed !important;
+  width: 100% !important;
+}
+figure.highlight .gutter,
+figure.highlight td.gutter,
+figure.highlight > .table-container .gutter {
+  max-width: 3.4em;
+  min-width: 3.4em;
+  width: 3.4em;
+}
+figure.highlight .gutter pre {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+figure.highlight .code pre,
+figure.highlight td.code pre {
+  overflow-x: auto;
+}
+
+/* ==== 标签 / 分类总览页的页标题与归档页差两档 ====
+   /archives/ 的 .archive-title 是 42px 的页面级标题；/tags/ 与 /categories/ 的
+   标题只有 21px，还是卡片内小标题（#555 而非 --sy-ink），三个兄弟页看着不像
+   一套。这里抬到 32px（手机 26px）。用 .main-inner.page 收窄，避免碰到同样
+   带 page 类的笔记页。 */
+body.archive-mode .main-inner.page .post-title {
+  color: var(--sy-ink);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.3;
+  margin-bottom: 10px;
+}
+@media (max-width: 767px) {
+  body.archive-mode .main-inner.page .post-title {
+    font-size: 26px;
+  }
+}

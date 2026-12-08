@@ -15,14 +15,14 @@ const TAXONOMIES = {
   tags: {
     path: 'tags/index.html',
     label: '标签',
-    lead: (n, p) => `共 ${n} 个标签、${p} 篇文章。点标签看这个主题下的全部文章。`,
+    lead: (n, p) => `共 ${n} 个标签，覆盖 ${p} 篇文章。点标签看这个主题下的全部文章。`,
     link: (root) => `想按主题看？<a class="taxonomy-link" href="${root}categories/">按分类浏览 →</a>`,
   },
   categories: {
     path: 'categories/index.html',
     label: '分类',
     // 分类页自带说明文字（source/categories/index.md），这里只报数量，免得两句话重复。
-    lead: (n, p) => `共 ${n} 个分类、${p} 篇文章。`,
+    lead: (n, p) => `共 ${n} 个分类，覆盖 ${p} 篇文章。`,
     link: (root) => `想按关键词看？<a class="taxonomy-link" href="${root}tags/">按标签浏览 →</a>`,
   },
 };
@@ -62,7 +62,15 @@ hexo.extend.filter.register('after_render:html', (str, data) => {
 
   items.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'));
 
-  const postCount = hexo.locals.get('posts').toArray().length;
+  // 「多少篇文章」按实际被标签/分类覆盖的文章算。全站 6 篇里只有 1 篇带标签，
+  // 写「6 篇」会让读者以为点开标签能看到六篇，实际每个标签底下都只有那一篇。
+  const covered = new Set();
+  all.toArray().forEach((item) => {
+    (item.posts ? item.posts.toArray() : []).forEach((post) => {
+      covered.add(post.path || post.slug || post.title);
+    });
+  });
+  const postCount = covered.size;
 
   const html = items
     .map((item) => {
