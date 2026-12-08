@@ -1560,3 +1560,10 @@ html body.siyuan-mode .post-toc .nav-level-2 > .nav-link.active::before {
 /* 移动端抽屉导航「站点概览」的亮蓝分隔线（main.css 的 #87daff） */
 .sidebar-inner .sidebar-nav .sidebar-nav-overview,
 #sidebar .sidebar-nav .sidebar-nav-overview { border-bottom-color: var(--hanlin-edge); }
+
+/* 目录当前子项的圆点底色：原规则只写了 a.nav-link.active，而 NexT 把 active 加在 li 上，
+   这里把两种形态都补上，让当前项的圆点变主题玫红。 */
+html body .post-toc .nav li.active > .nav-link::before,
+html body .post-toc .nav-level-2.active > .nav-link::before {
+  background: var(--green);
+}
