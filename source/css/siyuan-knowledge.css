@@ -36,7 +36,7 @@ body.siyuan-mode { padding-right: 0 !important; }
 a:focus-visible,
 button:focus-visible,
 input:focus-visible {
-  outline: 3px solid rgba(95, 143, 130, .48);
+  outline: 3px solid rgba(147, 68, 77, .48);
   outline-offset: 3px;
 }
 
@@ -44,7 +44,7 @@ body.archive-mode {
   background:
     radial-gradient(ellipse 1350px 720px at 92% -6%, rgba(217, 131, 36, .22), transparent 58%),
     radial-gradient(ellipse 1050px 640px at -4% 102%, rgba(194, 91, 126, .18), transparent 56%),
-    radial-gradient(ellipse 900px 520px at 50% 46%, rgba(106, 141, 140, .09), transparent 72%),
+    radial-gradient(ellipse 900px 520px at 50% 46%, rgba(228, 136, 135, .09), transparent 72%),
     linear-gradient(180deg, var(--canvas-top) 0%, var(--canvas) 42%, var(--canvas-bottom) 100%);
   background-attachment: fixed;
   background-repeat: no-repeat;
@@ -55,7 +55,7 @@ body.blog-home-mode {
   background:
     radial-gradient(ellipse 1350px 720px at 92% -6%, rgba(217, 131, 36, .22), transparent 58%),
     radial-gradient(ellipse 1050px 640px at -4% 102%, rgba(194, 91, 126, .18), transparent 56%),
-    radial-gradient(ellipse 900px 520px at 50% 46%, rgba(106, 141, 140, .09), transparent 72%),
+    radial-gradient(ellipse 900px 520px at 50% 46%, rgba(228, 136, 135, .09), transparent 72%),
     linear-gradient(180deg, var(--canvas-top) 0%, var(--canvas) 42%, var(--canvas-bottom) 100%);
   background-attachment: fixed;
   background-repeat: no-repeat;
@@ -66,7 +66,7 @@ body.blog-post-mode {
   background:
     radial-gradient(ellipse 1350px 720px at 92% -6%, rgba(217, 131, 36, .22), transparent 58%),
     radial-gradient(ellipse 1050px 640px at -4% 102%, rgba(194, 91, 126, .18), transparent 56%),
-    radial-gradient(ellipse 900px 520px at 50% 46%, rgba(106, 141, 140, .09), transparent 72%),
+    radial-gradient(ellipse 900px 520px at 50% 46%, rgba(228, 136, 135, .09), transparent 72%),
     linear-gradient(180deg, var(--canvas-top) 0%, var(--canvas) 42%, var(--canvas-bottom) 100%);
   background-attachment: fixed;
   background-repeat: no-repeat;
@@ -124,7 +124,7 @@ body.blog-post-mode .post-body th { background: var(--green-wash); color: var(--
 }
 
 .post-body .table-container:focus-visible {
-  outline: 3px solid rgba(95, 143, 130, .35);
+  outline: 3px solid rgba(147, 68, 77, .35);
   outline-offset: 3px;
 }
 
@@ -437,7 +437,7 @@ body.siyuan-mode .main-inner { display: block; }
 body.siyuan-mode .post-block { border-radius: 18px; box-shadow: 0 10px 35px rgba(45, 34, 33, .07); padding: 42px 52px; }
 body.siyuan-mode .post-title { color: var(--sy-ink); letter-spacing: -.02em; }
 body.siyuan-mode .post-body { color: var(--ink); }
-body.siyuan-mode .post-body a { border-bottom-color: rgba(95, 143, 130, .35); color: var(--green); }
+body.siyuan-mode .post-body a { border-bottom-color: rgba(147, 68, 77, .35); color: var(--green); }
 body.siyuan-mode .post-body blockquote { border-left-color: var(--sy-accent); background: var(--green-wash); border-radius: 0 8px 8px 0; }
 
 /* NexT right TOC: visually pair it with the knowledge tree instead of a black drawer. */
@@ -1242,7 +1242,7 @@ body.blog-post-mode .post-toc .nav-level-2 > .nav-link:hover::before {
 body.blog-post-mode .post-toc .nav-level-2.active > .nav-link::before,
 body.blog-post-mode .post-toc .nav-level-2 > .nav-link.active::before {
   background: var(--green);
-  box-shadow: 0 0 0 3px rgba(106, 141, 140, .18);
+  box-shadow: 0 0 0 3px rgba(228, 136, 135, .18);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -1884,7 +1884,7 @@ body.siyuan-mode .post-toc .nav-level-2 > .nav-link:hover::before{
 }
 body.siyuan-mode .post-toc .nav-level-2 > .nav-link.active::before{
   background: var(--green);
-  box-shadow: 0 0 0 3px rgba(106, 141, 140, .18);
+  box-shadow: 0 0 0 3px rgba(228, 136, 135, .18);
 }
 body.siyuan-mode .sidebar-inner .sidebar-archive{
   border-bottom: 0;
@@ -2852,7 +2852,7 @@ body.siyuan-mode .post-body ul li > p > a {
 
 body.siyuan-mode .post-body ul li > a:hover,
 body.siyuan-mode .post-body ul li > p > a:hover {
-  border-bottom: 1px solid rgba(95, 143, 130, .38);
+  border-bottom: 1px solid rgba(147, 68, 77, .38);
   color: var(--green-deep);
 }
 
