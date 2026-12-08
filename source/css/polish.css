@@ -1374,3 +1374,49 @@ body.blog-post-mode #main-content .reading-sidebar-dialog .reading-sidebar {
     padding: 0 4px;
   }
 }
+
+/* ── 24. 回到顶部按钮：NexT 的黑底直角条整条压在「搜索」胶囊下面 ───────
+   实测（1440 视口）：.back-to-top 1355..1410 × 844..870，z-index 30；
+   .site-search-trigger 1339..1416 × 836..876，z-index 420 —— 两个矩形完全重叠，
+   elementsFromPoint(1377,864) 栈顶永远是搜索胶囊。于是按钮只从胶囊左侧露出
+   16px 黑边，鼠标点到的全是搜索；手机端同样（FAB 322..366 × 784..828）。
+   这里把它改成和其他控件一致的纸面胶囊，抬到搜索胶囊上方，z-index 也提到
+   FAB 之上，顺带修掉直角黑底与全站纸面语言不符的问题。 */
+.back-to-top,
+body.blog-post-mode .back-to-top {
+  align-items: center;
+  background: var(--paper);
+  border: 1px solid var(--reading-border);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(45, 67, 59, .10);
+  color: var(--reading-deep);
+  font-variant-numeric: tabular-nums;
+  gap: 2px;
+  height: 34px;
+  line-height: 1;
+  padding: 0 12px 0 10px;
+  right: 24px;
+  z-index: 430;
+}
+.back-to-top.back-to-top-on,
+body.blog-post-mode .back-to-top.back-to-top-on {
+  bottom: 78px;
+}
+.back-to-top:hover,
+body.blog-post-mode .back-to-top:hover {
+  background: var(--paper);
+  color: var(--reading-deep);
+}
+.back-to-top span { margin-right: 0; }
+.back-to-top .fa-icon { height: 15px; margin-right: 0; width: 15px; }
+
+@media screen and (max-width: 1200px) {
+  .back-to-top,
+  body.blog-post-mode .back-to-top {
+    right: 16px;
+  }
+  .back-to-top.back-to-top-on,
+  body.blog-post-mode .back-to-top.back-to-top-on {
+    bottom: 74px;
+  }
+}

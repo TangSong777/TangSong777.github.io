@@ -717,10 +717,15 @@ body.siyuan-mode #nv2-toc .nav-link {
 }
 body.siyuan-mode #nv2-toc .nav-link:hover { background: var(--green-wash); color: var(--green-deep); }
 /* NexT 自带的 active / active-current 会同时点亮第二个条目（它的 scrollspy 还在跑），
-   目录搬到侧栏后统一交给 .nv2-current，别的类一律还原成普通条目 */
+   目录搬到侧栏后统一交给 .nv2-current，别的类一律还原成普通条目。
+   还要把上一层的 3px 内阴影一起清掉 —— 那是正文「书脊线」的样式，沿 6px 圆角画出来
+   是一条弧形的「(」，挂在每个高亮条目左边，看起来像目录里多了个括号。 */
 body.siyuan-mode #nv2-toc .nav-item.active > .nav-link,
-body.siyuan-mode #nv2-toc .nav-item.active-current > .nav-link {
+body.siyuan-mode #nv2-toc .nav-item.active-current > .nav-link,
+body.siyuan-mode #nv2-toc .nav-link.active,
+body.siyuan-mode #nv2-toc .nav-link.active-current {
   background: transparent;
+  box-shadow: none;
   color: var(--nv2-text);
   font-weight: 400;
 }
@@ -1255,5 +1260,37 @@ body.siyuan-mode .nv2-children-tag {
   }
   body.siyuan-mode .nt-link {
     padding: 10px 8px 10px 2px;
+  }
+}
+
+/* ── 7. 索引页上的「目录」卡 / 版权卡属于单篇笔记的配件 ──────────────────
+   /siyuan/ 索引页和单篇笔记共用 siyuan-mode 模板，右侧 aside 里由 notes-v2.js
+   也生成了一张 #nv2-toc 卡片。索引页没有正文标题（H1 被隐藏），目录只拿到页面
+   唯一一个「学习笔记」条目，高度却是整列、进度 0%，点它还只是回到页面顶端 ——
+   纯装饰且和左侧目录树语义重复。索引页本身就是目录，这张卡没有任何信息量，
+   连同和页脚重复的版权卡一起收掉（aside 收起后右侧只剩页面底色，不显空框）。 */
+body.is-knowledge-home #nv2-toc,
+body.is-knowledge-home .nv2-copyright {
+  display: none !important;
+}
+
+/* ── 8. 桌面端导航品牌与左侧树面板头重影 ────────────────────────────────
+   桌面布局里「学 学习笔记」出现两次：树面板 header 一次，导航条左端（.nv2-nav
+   从 300px 处起排）又一次，字号字重都相同、上下错开 12px，像重影。
+   桌面保留树面板那一份（它下面紧接着就是目录树，身份位置更合理）；
+   手机上树面板整块离屏，导航品牌必须留着，所以只在桌面宽度隐藏。 */
+@media (min-width: 1101px) {
+  body.siyuan-mode #nv2-nav .nv2-brand {
+    display: none;
+  }
+}
+
+/* ── 9. 手机端面包屑里复读了 H1 长标题 ──────────────────────────────────
+   面包屑第二个 li 放的是整条笔记标题（NexT 的 categories 占位），390px 下
+   排两行，紧跟着就是同样文字的 H1，中间还夹一个「/」分隔符。
+   窄屏只留「学习笔记」这一级；桌面宽度够，保留完整路径。 */
+@media (max-width: 1100px) {
+  body.siyuan-mode .post-header .nv2-crumb li + li {
+    display: none;
   }
 }
