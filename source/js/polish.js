@@ -349,7 +349,7 @@
 
   /* 沉浸阅读：隐藏右侧栏与目录，正文居中加宽。偏好存 localStorage。 */
   function setupReaderMode() {
-    if (!document.body.classList.contains('blog-post-mode')) return;
+    if (!document.body.classList.contains('blog-post-mode') && !document.body.classList.contains('siyuan-mode')) return;
     var btn = document.createElement('button');
     btn.className = 'reader-toggle';
     btn.type = 'button';
