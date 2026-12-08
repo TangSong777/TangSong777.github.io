@@ -461,7 +461,16 @@ async function loadStatus({ manual = false } = {}) {
 function revealConsole() {
   if ($('console-view').getAttribute('aria-busy') !== 'true') return;
   $('console-view').removeAttribute('aria-busy');
-  $('boot')?.remove();
+  if (state.status) {
+    $('boot')?.remove();
+    return;
+  }
+  // 首载失败且一条数据都没有时，别让用户对着只写着「--」的空壳：把遮罩改成错误卡带重试
+  const boot = $('boot');
+  if (!boot) return;
+  boot.classList.add('is-error');
+  boot.innerHTML = '<div class="boot-card"><strong>暂时读不到运行状态</strong><span>服务可能正在重启，或网络暂时断开。</span><button type="button" class="boot-retry" id="boot-retry">重新加载</button></div>';
+  $('boot-retry').addEventListener('click', () => location.reload(), { once: true });
 }
 
 function scheduleStatusRender() {
