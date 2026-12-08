@@ -9,8 +9,8 @@
   <link rel="icon" type="image/svg+xml" href="/favicon-manager.svg">
   <link rel="icon" sizes="32x32" href="/images/avatar-32.jpg">
   <link rel="apple-touch-icon" href="/site-preview/images/avatar.jpg?v=80260905">
-  <link rel="stylesheet" href="/hanlin-series.css?v=3">
-  <link rel="stylesheet" href="/styles.css?v=61">
+  <link rel="stylesheet" href="/hanlin-series.css?v=5">
+  <link rel="stylesheet" href="/styles.css?v=64">
   <link rel="preload" as="script" href="/vendor/codemirror.bundle.js?v=21">
   <script>window.__configPromise = fetch("/api/config").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });</script>
 </head>
@@ -82,17 +82,17 @@
             <div class="outline-heading">文章大纲</div>
             <nav id="articleOutline" aria-label="标题导航"><p class="outline-empty">添加标题后显示大纲</p></nav>
           </aside>
-          <div class="editor-toolbar" aria-label="Markdown 工具栏">
-            <button data-wrap="**" title="加粗（Ctrl+B）">B</button><button data-wrap="*" title="斜体（Ctrl+I）"><em>I</em></button>
-            <button data-wrap="~~" title="删除线">S</button>
-            <button data-prefix="# " title="一级标题">H1</button><button data-prefix="## " title="二级标题">H2</button>
-            <button data-prefix="> " title="引用"><svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v14"/><path d="M9 8h9"/><path d="M9 12h9"/><path d="M9 16h6"/></svg></button>
-            <button data-prefix="- " title="无序列表"><svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="7" r="1.3" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r="1.3" fill="currentColor" stroke="none"/><path d="M9.5 7h10"/><path d="M9.5 12h10"/><path d="M9.5 17h10"/></svg></button><button data-prefix="1. " title="有序列表">1.</button>
-            <button data-wrap="`" title="行内代码">&lt;/&gt;</button>
-            <button data-action="codeblock" title="代码块">{ }</button>
-            <button data-action="link" title="链接（Ctrl+K）">↗</button><button data-action="divider" title="插入分割线">—</button>
-            <button data-action="table" title="插入表格"><svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.2"/><path d="M3 9.5h18"/><path d="M9.5 9.5v10"/></svg></button>
-            <button data-action="tasklist" title="插入任务清单"><svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l1.8 1.8L9 5"/><path d="M4 14l1.8 1.8L9 12.5"/><path d="M12.5 7h7.5"/><path d="M12.5 14.5h7.5"/></svg></button>
+          <div class="editor-toolbar" role="toolbar" aria-label="Markdown 工具栏">
+            <button data-wrap="**" title="加粗（Ctrl+B）" aria-label="加粗">B</button><button data-wrap="*" title="斜体（Ctrl+I）" aria-label="斜体"><em>I</em></button>
+            <button data-wrap="~~" title="删除线" aria-label="删除线">S</button>
+            <button data-prefix="# " title="一级标题" aria-label="一级标题">H1</button><button data-prefix="## " title="二级标题" aria-label="二级标题">H2</button>
+            <button data-prefix="> " title="引用" aria-label="引用"><svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v14"/><path d="M9 8h9"/><path d="M9 12h9"/><path d="M9 16h6"/></svg></button>
+            <button data-prefix="- " title="无序列表" aria-label="无序列表"><svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="7" r="1.3" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r="1.3" fill="currentColor" stroke="none"/><path d="M9.5 7h10"/><path d="M9.5 12h10"/><path d="M9.5 17h10"/></svg></button><button data-prefix="1. " title="有序列表" aria-label="有序列表">1.</button>
+            <button data-wrap="`" title="行内代码" aria-label="行内代码">&lt;/&gt;</button>
+            <button data-action="codeblock" title="代码块" aria-label="代码块">{ }</button>
+            <button data-action="link" title="链接（Ctrl+K）" aria-label="链接">↗</button><button data-action="divider" title="插入分割线" aria-label="插入分割线">—</button>
+            <button data-action="table" title="插入表格" aria-label="插入表格"><svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.2"/><path d="M3 9.5h18"/><path d="M9.5 9.5v10"/></svg></button>
+            <button data-action="tasklist" title="插入任务清单" aria-label="插入任务清单"><svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l1.8 1.8L9 5"/><path d="M4 14l1.8 1.8L9 12.5"/><path d="M12.5 7h7.5"/><path d="M12.5 14.5h7.5"/></svg></button>
             <button type="button" class="image-button" id="pickImage" aria-label="插入图片" title="插入图片"><svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4.6-4.6 3.1 3.1 2.6-2.6 4.7 4.7"/></svg></button><input hidden id="imageInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple>
             <span class="format-hint">可粘贴或拖入图片</span>
           </div>
