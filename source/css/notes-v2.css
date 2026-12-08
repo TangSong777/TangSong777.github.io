@@ -190,7 +190,7 @@ body.siyuan-mode .post-body .siyuan-hero p { font-size: 16px; line-height: 1.8; 
 .siyuan-reference-focus {
   animation: siyuan-reference-pulse 2.8s ease-out;
   border-radius: 8px;
-  outline: 0 solid rgba(95, 143, 130, 0);
+  outline: 0 solid rgba(147, 68, 77, 0);
 }
 
 @keyframes siyuan-reference-pulse {
