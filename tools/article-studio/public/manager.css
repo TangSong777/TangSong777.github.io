@@ -455,6 +455,7 @@ mark { background: var(--warn-light); color: var(--warn); }
   .top-actions { gap: 5px; }
   .top-btn { font-size: 12px; min-height: 40px; padding: 6px 10px; }
   .btn.tiny { min-height: 36px; }
+  .btn:not(.tiny) { min-height: 44px; }
   .brand { font-size: 15px; }
   .side { background: var(--canvas); border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 7px 10px; position: relative; top: 0; }
   .side button { justify-content: center; min-height: 42px; padding: 3px; white-space: nowrap; }
