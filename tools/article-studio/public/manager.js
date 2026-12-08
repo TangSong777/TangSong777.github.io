@@ -66,15 +66,22 @@
     });
   }
 
-  function toast(text) {
+  function toast(text, isError) {
     state.message = text;
     var el = document.getElementById('toast');
-    if (el) { el.textContent = text; el.classList.add('is-on'); }
+    if (el) {
+      el.textContent = text;
+      // Round 72：错误提示要和「已保存」区分开，否则失败也没人注意到。
+      el.classList.toggle('is-error', Boolean(isError));
+      el.setAttribute('role', isError ? 'alert' : 'status');
+      el.classList.add('is-on');
+    }
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       state.message = '';
-      document.getElementById('toast')?.classList.remove('is-on');
-    }, 2600);
+      var node = document.getElementById('toast');
+      if (node) node.classList.remove('is-on');
+    }, isError ? 4200 : 2600);
   }
   var toastTimer;
 
@@ -265,15 +272,20 @@
     state.historyRules = { excludedDocuments: [], privateValues: [] };
     state.token = '';
     if (taskPollTimer) clearTimeout(taskPollTimer);
-    app.innerHTML = '<main class="login"><div class="login-panel">' +
-      '<section class="login-intro"><span class="hanlin-mark hanlin-mark-large" aria-hidden="true">文</span>' +
-      '<h1>管理中心</h1><p>学习笔记、博客与岁月史书</p></section>' +
-      '<form class="login-card" id="login-form"><h2>登录</h2>' +
-      '<label class="field"><span>访问密码</span><input id="login-password" type="password" autocomplete="current-password" required></label>' +
-      '<label class="field"' + (totpEnabled === false ? ' hidden' : '') + '><span>动态验证码' +
-      (totpEnabled ? '' : '（如已启用）') + '</span><input id="login-totp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>' +
-      '<button class="btn primary block" type="submit">进入工作台</button>' +
-      '<div class="login-msg" id="login-msg" role="status"></div></form></div></main>';
+    app.innerHTML = '<main class="hl-login"><div class="hl-login-panel">' +
+      '<header class="hl-login-brand"><span class="hanlin-mark" aria-hidden="true">文</span>' +
+      '<div class="hl-login-brand-text"><strong>HanLin</strong><h1>管理中心</h1></div></header>' +
+      '<form class="hl-login-card" id="login-form"><h2>登录</h2>' +
+      '<p class="hl-login-lead">输入访问密码后即可管理文章、审核与发布。</p>' +
+      '<label class="hl-login-field-label" for="login-password"><span>访问密码</span></label>' +
+      '<input id="login-password" type="password" autocomplete="current-password" required placeholder="本机密码">' +
+      '<label class="hl-login-field-label" for="login-totp"' + (totpEnabled === false ? ' hidden' : '') + '><span>动态验证码' +
+      (totpEnabled ? '' : '（如已启用）') + '</span></label>' +
+      '<input id="login-totp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="验证器 App 里的 6 位数字"' + (totpEnabled === false ? ' hidden' : '') + '>' +
+      '<button type="submit">进入工作台</button>' +
+      '<p class="hl-login-msg" id="login-msg" role="status"></p>' +
+      '<p class="hl-login-foot">连续多次失败会临时锁定来源地址。</p>' +
+      '</form></div></main>';
     document.getElementById('login-msg').textContent = message || '';
     document.getElementById('login-form').addEventListener('submit', async function (event) {
       event.preventDefault();
@@ -347,30 +359,38 @@
       state.totpEnabled = config.totpEnabled;
       if (config.authenticated === false) { renderLogin(config); return; }
       state.token = config.token || '';
-      var safe = function (promise, fallback) {
+      var failed = [];
+      var safe = function (promise, fallback, label) {
         return promise.catch(function (error) {
           if (error && error.message === 'unauthorized') throw error;
+          failed.push(label);
           return fallback;
         });
       };
       var results = await Promise.all([
-        safe(api('/api/articles'), { articles: [] }),
-        safe(api('/api/siyuan-privacy'), { rules: state.rules, documents: [], notebook: '' }),
-        safe(api('/api/admin/comments'), { comments: [] }),
-        safe(api('/api/admin/submissions'), { submissions: [] }),
-        safe(api('/api/pending'), { articles: [], ahead: 0 }),
-        state.historyLoaded ? safe(api('/api/history-privacy')) : null,
+        safe(api('/api/articles'), null, '文章列表'),
+        safe(api('/api/siyuan-privacy'), null, '笔记隐私'),
+        safe(api('/api/admin/comments'), null, '评论'),
+        safe(api('/api/admin/submissions'), null, '内容补充'),
+        safe(api('/api/pending'), null, '待上线'),
+        state.historyLoaded ? safe(api('/api/history-privacy'), null, '岁月史书隐私') : null,
       ]);
       if (sequence !== loadSequence) return;
-      state.articles = results[0].articles || [];
-      state.rules = results[1].rules || state.rules;
-      state.documents = results[1].documents || [];
-      state.notebook = results[1].notebook || '';
-      state.comments = results[2].comments || [];
-      state.submissions = results[3].submissions || [];
-      state.pending = results[4] || { articles: [], ahead: 0 };
+      // Round 72：某个接口失败时保留上一次的数据，而不是把统计清零假装「没有内容」。
+      if (results[0]) state.articles = results[0].articles || [];
+      if (results[1]) {
+        state.rules = results[1].rules || state.rules;
+        state.documents = results[1].documents || [];
+        state.notebook = results[1].notebook || '';
+      }
+      if (results[2]) state.comments = results[2].comments || [];
+      if (results[3]) state.submissions = results[3].submissions || [];
+      if (results[4]) state.pending = results[4] || { articles: [], ahead: 0 };
       applyHistory(results[5]);
       render();
+      if (failed.length) {
+        toast('部分数据没读到（' + failed.join('、') + '），页面显示的是上一次的结果，点「刷新」可以重试。', true);
+      }
       if (state.view === 'privacy' && state.privacyTab === 'history' && !state.historyLoaded) await showHistoryPrivacy();
     } catch (error) {
       if (sequence !== loadSequence || error.message === 'unauthorized') return;
@@ -435,7 +455,8 @@
       '<div class="overview-columns">' +
       '<section class="card"><div class="card-head"><h2>待办</h2></div>' +
       (todos.length ? '<ul class="todo">' + todos.join('') + '</ul>'
-        : '<p class="empty">没有待处理的事，改动都已保存并上线。</p>') + '</section>' +
+        : '<div class="empty-box compact"><div class="empty-glyph" aria-hidden="true">✓</div>' +
+        '<p class="empty-title">没有待处理的事</p><p class="empty-why">改动都已保存并上线。</p></div>') + '</section>' +
       '<section class="card"><div class="card-head"><h2>常用入口</h2></div><div class="row-actions">' +
       '<button class="btn" data-view="articles">文章与排序</button>' +
       '<button class="btn" data-view="review">内容与评论审核</button>' +
@@ -508,6 +529,7 @@
 
   async function changePinOrder(action, path) {
     if (action === 'order-reset') {
+      if (!window.confirm('确定恢复按发布时间排序吗？当前的自定义文章顺序会被覆盖，且无法撤销。')) return;
       var byDate = state.articles.slice().sort(function (a, b) {
         return String(b.date || '').localeCompare(String(a.date || '')) || String(a.path).localeCompare(String(b.path));
       }).map(function (item) { return item.path; });
@@ -701,7 +723,12 @@
     var catSummary = Object.keys(CAT_LABELS).filter(function (k) { return cats[k]; }).map(function (k) { return CAT_LABELS[k] + ' ' + cats[k]; }).join(' · ');
     var head = '<div class="card-head"><h2>岁月史书内容补充审核（待处理 ' + pending.length + '）</h2>' +
       (catSummary ? '<span class="hint" style="margin-left:10px">' + catSummary + '</span>' : '') + '</div>';
-    if (!pending.length) return '<section class="card">' + head + '<p class="empty">没有待处理的申请</p></section>';
+    if (!pending.length) return '<section class="card">' + head +
+      '<div class="empty-box">' +
+      '<div class="empty-glyph" aria-hidden="true">✓</div>' +
+      '<p class="empty-title">没有待处理的申请</p>' +
+      '<p class="empty-why">访客在公开页面提交的内容补充会先出现在这里，由你决定采纳或忽略；点上方子页签可以翻看已采纳、垃圾桶与评论。</p>' +
+      '</div></section>';
     return '<section class="card">' + head +
       '<p class="hint">只需决定采纳或忽略。采纳的申请会出现在「已采纳」里，供后续整理入库；忽略的进入垃圾桶，30 天后自动删除。</p>' +
       pending.map(function (item) {
@@ -997,7 +1024,24 @@
         renderLogin();
         return;
       }
-      if (action === 'refresh') { loadAll(); return; }
+      if (action === 'refresh') {
+        // Round 72：刷新本来没有任何反馈，网慢时连点几次会叠加请求。
+        var refreshLabel = target.textContent;
+        target.disabled = true;
+        target.setAttribute('aria-busy', 'true');
+        target.textContent = '刷新中…';
+        try {
+          await loadAll();
+        } finally {
+          var again = app.querySelector('[data-action="refresh"]');
+          if (again) {
+            again.textContent = refreshLabel;
+            again.disabled = false;
+            again.removeAttribute('aria-busy');
+          }
+        }
+        return;
+      }
       if (action === 'load-history') { await showHistoryPrivacy(); return; }
       if (action === 'pin-top' || action === 'pin-up' || action === 'pin-down' || action === 'order-reset') {
         return changePinOrder(action, target.getAttribute('data-path'));
