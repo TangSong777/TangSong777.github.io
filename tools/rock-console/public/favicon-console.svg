@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="板">
-  <rect x="1.5" y="1.5" width="61" height="61" rx="10" fill="#f8f8f6" stroke="#ce6166" stroke-width="2.75"/>
-  <text x="32" y="51" text-anchor="middle" font-family="Microsoft YaHei UI,Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="43" font-weight="700" fill="#000000">板</text>
+  <rect width="64" height="64" rx="14" fill="#93444d"/>
+  <rect x="3.5" y="3.5" width="57" height="57" rx="11.5" fill="none" stroke="rgba(255,255,255,0.24)" stroke-width="1.5"/>
+  <text x="32" y="32" text-anchor="middle" dominant-baseline="central" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-size="40" font-weight="700" fill="#fffcf9">板</text>
 </svg>
