@@ -9,6 +9,7 @@ const state = {
   allowWrite: true,
   status: null,
   statusRevision: 0,
+  statusLoading: false,
   statusFrame: 0,
   streamFallback: 0,
   stream: null,
@@ -60,6 +61,9 @@ const DEVFREQ_LABELS = {
   'fdab0000.npu': 'NPU (RKNN)',
 };
 
+/** 多核格子里用的短名：既避免整段标签撑爆小格，又能和 CPU 的「核心数」区分开 */
+const DEVFREQ_SHORT = { dmc: 'DMC', 'fb000000.gpu': 'GPU', 'fdab0000.npu': 'NPU' };
+
 /** systemd 单元的中文名（未列出的保持原名）。 */
 const UNIT_LABELS = {
   'article-studio.service': '管理中心',
@@ -91,6 +95,17 @@ function formatMemory(bytes) {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
   return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
+}
+
+function fmtBytesPair(usedBytes, totalBytes) {
+  const total = fmtBytes(totalBytes);
+  const matched = /^([\d.]+) (B|KiB|MiB|GiB|TiB)$/.exec(total);
+  if (!matched || !Number.isFinite(usedBytes)) return `${fmtBytes(usedBytes)} / ${total}`;
+  const unit = matched[2];
+  const divisor = { B: 1, KiB: 1024, MiB: 1024 ** 2, GiB: 1024 ** 3, TiB: 1024 ** 4 }[unit];
+  const used = usedBytes / divisor;
+  const text = used >= 100 ? String(Math.round(used)) : used.toFixed(1);
+  return `${text} / ${total}`;
 }
 
 function fmtBytes(bytes) {
@@ -180,6 +195,9 @@ function fillFacts(node, rows) {
     setText(dd, String(entry.text));
     const title = String(entry.title || '');
     if (dd.title !== title) dd.title = title;
+    // 长值（如 CPU 型号）在窄屏上整行展示，避免 "rock-5b-plus" 被连字符拆成三行
+    const wide = Boolean(entry.wide);
+    if (dd.classList.contains('fact-wide') !== wide) dd.classList.toggle('fact-wide', wide);
   });
 }
 
@@ -262,6 +280,14 @@ function showConsole() {
   }, 1100);
 }
 
+/* 原生必填校验的提示语跟随浏览器语言（英文环境下是 "Please fill out this field."），统一成中文 */
+$('password').addEventListener('invalid', () => {
+  $('password').setCustomValidity('请输入访问密码。');
+});
+$('password').addEventListener('input', () => {
+  $('password').setCustomValidity('');
+});
+
 $('login-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = $('login-button');
@@ -277,8 +303,14 @@ $('login-form').addEventListener('submit', async (event) => {
     state.csrfToken = result.csrfToken;
     showConsole();
   } catch (error) {
-    $('login-message').textContent = error.message;
-    if (error.status === 401 && /验证码/.test(error.message) && !$('totp').hidden) {
+    $('login-message').textContent = error.status
+      ? error.message
+      : '无法连接服务，请检查网络后重试。';
+    // 服务端要求验证码、但 TOTP 字段因首屏 config 没加载到而隐藏时，先补显再聚焦，
+    // 否则用户看不到输入框、只能反复提交（f5 复现的卡死态）。
+    if (error.status === 401 && /验证码/.test(error.message)) {
+      $('totp-label').hidden = false;
+      $('totp').hidden = false;
       $('totp').value = '';
       $('totp').focus();
     } else {
@@ -301,13 +333,38 @@ $('logout-button').addEventListener('click', async () => {
   showLogin('已退出登录。');
 });
 
-$('refresh-button').addEventListener('click', () => loadStatus());
+$('refresh-button').addEventListener('click', () => { void loadStatus({ manual: true }); });
 
 /* ------------------------------------------------------------ 状态流 */
+
+/* 首屏还没拿到数据时不能声称「还显示最后一次成功数据」——那时根本没有数据 */
+function connBannerText() {
+  return state.status
+    ? '与开发板的状态推送已断开，当前显示的是最后一次成功数据，正在重连…'
+    : '暂时读不到运行状态，正在自动重连…';
+}
+let bannerLiftAt = 0;
+
+function showBanner(text, holdMs = 0) {
+  const banner = $('conn-banner');
+  if (!banner) return;
+  setText(banner, text);
+  banner.hidden = false;
+  bannerLiftAt = holdMs ? Date.now() + holdMs : 0;
+}
+
+function hideBanner(force = false) {
+  if (!force && Date.now() < bannerLiftAt) return;
+  const banner = $('conn-banner');
+  if (banner) banner.hidden = true;
+  bannerLiftAt = 0;
+}
 
 function setConnection(stateName, detail = '') {
   const dot = $('connection-dot');
   if (dot.dataset.state !== stateName) dot.dataset.state = stateName;
+  if (stateName === 'live') hideBanner();
+  else if (stateName === 'down' || state.streamFailures > 0) showBanner(connBannerText());
   if (detail) setText($('updated-at'), detail);
 }
 
@@ -351,17 +408,50 @@ function startStream() {
   };
 }
 
-async function loadStatus() {
+async function loadStatus({ manual = false } = {}) {
+  const button = $('refresh-button');
+  // 手动刷新：请求未落地前忽略重复点击，避免连点打出多条并发请求
+  if (manual && state.statusLoading) return;
   const revision = state.statusRevision;
+  if (manual) {
+    state.statusLoading = true;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    setText(button, '刷新中…');
+  }
   try {
     const result = await api('/api/status', { signal: AbortSignal.timeout(5000) });
     if (revision === state.statusRevision) queueStatus(result.status);
+    // 「更新于」只在拉取成功后前进（失败不伪装成已更新）
+    if (manual) {
+      hideBanner(true);
+      setConnection('live', `更新于 ${timeFormat.format(new Date())}`);
+    }
   } catch (error) {
     if (error.status === 401) {
       showLogin('会话已过期，请重新登录。');
+      return;
+    }
+    if (manual) {
+      // 顶栏状态保持短文案（移动端一行放得下），细节交给 banner
+      setConnection('down', '刷新失败');
+      // SSE 正常时也会每秒把状态改回 live，这里用 5 秒锁保证失败提示看得见
+      showBanner(
+        state.status
+          ? '立即刷新失败：暂时读不到指标，已保留上一次数据，可稍后重试。'
+          : '立即刷新失败：暂时读不到指标，请稍后重试。',
+        5000,
+      );
     } else if ($('console-view').getAttribute('aria-busy') === 'true') {
       setConnection('down', '暂时读不到指标');
       revealConsole();
+    }
+  } finally {
+    if (manual) {
+      state.statusLoading = false;
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+      setText(button, '立即刷新');
     }
   }
 }
@@ -898,7 +988,7 @@ function renderCpu(status) {
   fillFacts($('cpu-facts'), [
     ['核心数', cpu.coreCount ? `${cpu.coreCount} 核` : null],
     ...policies,
-    ['型号', cpu.model],
+    ['型号', cpu.model ? { text: String(cpu.model).replace(/\s*,\s*/g, ', '), wide: true } : null],
   ]);
 }
 
@@ -909,7 +999,7 @@ function renderThermal(status) {
   setMetricLevel(max.parentElement, thermal.maxCelsius, 65, 78);
   fillFacts($('thermal-facts'), (thermal.zones || []).map((zone) => [
     THERMAL_LABELS[zone.type] || zone.type,
-    zone.celsius === null ? '不可用' : `${zone.celsius} °C`,
+    Number.isFinite(zone.celsius) ? `${zone.celsius.toFixed(1)} °C` : '不可用',
   ]));
 }
 
@@ -925,7 +1015,7 @@ function renderMemory(status) {
       ? fmtBytes(memory.totalBytes - memory.availableBytes) : null],
     ['可用', fmtBytes(memory.availableBytes)],
     ['缓存', fmtBytes(memory.cachedBytes)],
-    ['交换分区', memory.swapTotalBytes ? `${fmtBytes(memory.swapTotalBytes - (memory.swapFreeBytes || 0))} / ${fmtBytes(memory.swapTotalBytes)}` : '未启用'],
+    ['交换分区', memory.swapTotalBytes ? fmtBytesPair(memory.swapTotalBytes - (memory.swapFreeBytes || 0), memory.swapTotalBytes) : '未启用'],
   ]);
 }
 
@@ -1012,14 +1102,6 @@ function renderNetwork(status) {
       row.append(cell);
       fragment.append(row);
     }
-    if (hidden.length > 0) {
-      const row = document.createElement('tr');
-      row.className = 'net-virtual-row';
-      const cell = makeCell('', `${hidden.length} 个本地虚拟网卡已折叠（docker / bridge / veth，无需关注）`);
-      cell.colSpan = 5;
-      row.append(cell);
-      fragment.append(row);
-    }
     tbody.replaceChildren(fragment);
     networkShape = shape;
   }
@@ -1036,11 +1118,15 @@ function renderNetwork(status) {
     setText(cells[4], fmtRate(item.txBytesPerSecond));
   });
 
+  // 补充说明统一放表格外的小字里（虚拟网卡折叠数、ZeroTier 地址），不占用数据行
   const note = $('net-note');
   if (note) {
+    const lines = [];
     const zeroTier = status.stream && status.stream.zeroTierAddress;
-    if (zeroTier) {
-      setText(note, `ZeroTier 虚拟地址：${zeroTier}`);
+    if (zeroTier) lines.push(`ZeroTier 虚拟地址：${zeroTier}`);
+    if (hidden.length > 0) lines.push(`${hidden.length} 个本地虚拟网卡已折叠（docker / bridge / veth，无需关注）`);
+    if (lines.length > 0) {
+      setText(note, lines.join('\n'));
       note.hidden = false;
     } else {
       note.hidden = true;
@@ -1057,7 +1143,7 @@ function renderAccelerators(status) {
     const load = device.loadPercent === null ? '--' : `${device.loadPercent}%`;
     rows.push([label, `${load} · ${fmtHz(device.currentHz)}`]);
     if (Array.isArray(device.cores) && device.cores.length > 0) {
-      coreGroups.push({ label, cores: device.cores });
+      coreGroups.push({ label, short: DEVFREQ_SHORT[device.device] || label, cores: device.cores });
     } else if (device.loadSuspect) {
       rows.push([`${label} 说明`, '驱动未上报真实值']);
     }
@@ -1077,7 +1163,7 @@ function renderAccelerators(status) {
     coreShape = shape;
   }
   coreGroups.forEach((group, row) => group.cores.forEach((value, index) => {
-    setText(container.children[row].children[index], `核${index}：${value}%`);
+    setText(container.children[row].children[index], `${group.short} 核${index}：${value}%`);
   }));
 }
 
@@ -1371,7 +1457,19 @@ function showLogs(unit) {
   loadActivity();
 }
 
+/**
+ * 活动状态徽章。未选服务时显示「未选择」：
+ * 原来的「未知」容易被当成 systemd 状态读取失败。
+ */
+function setActivityBadge(label, stateName) {
+  const badge = $('activity-state');
+  if (!badge) return;
+  badge.textContent = label;
+  badge.dataset.state = stateName || 'unknown';
+}
+
 function showClearedHint() {
+  setActivityBadge('未选择', 'unknown');
   const list = $('activity-list');
   if (!list) return;
   list.replaceChildren();
@@ -1424,9 +1522,7 @@ function formatEventTime(value) {
 
 function renderActivity(data) {
   const status = data.status || {};
-  const badge = $('activity-state');
-  badge.dataset.state = status.activeState || 'unknown';
-  badge.textContent = stateLabel(status.activeState);
+  setActivityBadge(stateLabel(status.activeState), status.activeState || 'unknown');
   $('activity-enabled').textContent = status.unitFileState === 'enabled' ? '开机自启' : '';
 
   const stats = data.stats || { total: 0, errors: 0, warnings: 0 };
@@ -1504,8 +1600,7 @@ function clearLogView() {
   const unitSelect = $('log-unit');
   if (unitSelect) unitSelect.value = '';
 
-  $('activity-state').textContent = '未知';
-  $('activity-state').dataset.state = 'unknown';
+  setActivityBadge('未选择', 'unknown');
   $('activity-enabled').textContent = '';
   $('activity-stats').textContent = '';
 
@@ -1710,10 +1805,27 @@ async function appendTerminalText(text) {
   terminal.write(text);
 }
 
+/**
+ * 未连接时的收尾状态：
+ * 「断开」按钮置灰禁用（原来粉色描边看起来一直可点），终端区显示空状态提示。
+ */
+function syncTerminalIdleState() {
+  const idle = !state.sessionId && !state.socket;
+  const close = $('terminal-close');
+  if (close && close.disabled !== idle) close.disabled = idle;
+  const empty = $('terminal-empty');
+  if (empty) {
+    // 开过会话后不再用提示盖住终端里的历史输出
+    const show = idle && !state.terminal;
+    if (empty.hidden === show) empty.hidden = !show;
+  }
+}
+
 function setTerminalMode(text, stateName) {
   const badge = $('terminal-mode');
   badge.textContent = text;
   badge.dataset.state = stateName || 'unknown';
+  syncTerminalIdleState();
 }
 
 function fitTerminal() {
@@ -1789,6 +1901,7 @@ async function connectTerminal(readOnly) {
         setTerminalMode('已断开', 'down');
         state.socket = null;
         state.sessionId = null;
+        syncTerminalIdleState();
       }
     });
     socket.addEventListener('error', () => setTerminalMode('连接错误', 'down'));
@@ -1916,7 +2029,12 @@ window.addEventListener('resize', () => {
       showLogin();
     }
   } catch (error) {
-    showLogin(`无法连接服务：${error.message}`);
+    // fetch 网络层失败时 error.message 是浏览器英文文案（Failed to fetch），统一转中文
+    showLogin(
+      error.status
+        ? `无法连接服务：${error.message}`
+        : '无法连接服务，请检查网络后重试。',
+    );
   }
 })();
 

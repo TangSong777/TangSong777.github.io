@@ -11,29 +11,29 @@
 <link rel="icon" type="image/jpeg" href="/avatar-32.jpg?v=1">
 <link rel="apple-touch-icon" href="/avatar-32.jpg?v=1">
 <link rel="preload" href="/api/config" as="fetch" crossorigin="anonymous">
-<link rel="stylesheet" href="/hanlin-series.css?v=3">
-<link rel="stylesheet" href="/styles.css?v=62">
+<link rel="stylesheet" href="/hanlin-series.css?v=5">
+<link rel="stylesheet" href="/styles.css?v=64">
 </head>
 <body>
 <div id="boot" role="status">正在连接 Rock 5B+ 控制台…</div>
 
 <!-- 登录视图 -->
-<main id="login-view" class="login-shell" hidden>
-  <div class="login-panel">
-    <header class="login-brand">
-      <span class="hanlin-mark hanlin-mark-large" aria-hidden="true">板</span>
-      <div id="login-title"><strong>Rock 5B+</strong><h1 id="page-title">开发板控制台</h1></div>
+<main id="login-view" class="hl-login" hidden>
+  <div class="hl-login-panel">
+    <header class="hl-login-brand">
+      <span class="hanlin-mark" aria-hidden="true">板</span>
+      <div class="hl-login-brand-text" id="login-title"><strong>Rock 5B+</strong><h1 id="page-title">开发板控制台</h1></div>
     </header>
-    <form id="login-form" class="login-card" autocomplete="off">
-    <h2>登录</h2>
-    <p class="muted">输入访问密码后即可查看开发板实时状态，并打开一个可交互终端。</p>
-    <label for="password">访问密码</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required>
-    <label for="totp" id="totp-label" hidden>动态验证码</label>
-    <input id="totp" name="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="验证器 App 里的 6 位数字" hidden>
-    <button type="submit" id="login-button">进入控制台</button>
-    <p id="login-message" class="message" role="alert"></p>
-    <p class="muted small">连续多次失败会临时锁定来源地址。</p>
+    <form id="login-form" class="hl-login-card" autocomplete="off">
+      <h2>登录</h2>
+      <p class="hl-login-lead">输入访问密码后即可查看开发板实时状态，并打开一个可交互终端。</p>
+      <label class="hl-login-field-label" for="password"><span>访问密码</span></label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="本机密码">
+      <label class="hl-login-field-label" for="totp" id="totp-label" hidden><span>动态验证码</span></label>
+      <input id="totp" name="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="验证器 App 里的 6 位数字" hidden>
+      <button type="submit" id="login-button">进入控制台</button>
+      <p id="login-message" class="hl-login-msg" role="alert"></p>
+      <p class="hl-login-foot">连续多次失败会临时锁定来源地址。</p>
     </form>
   </div>
 </main>
@@ -51,7 +51,7 @@
     </div>
     <div class="topbar-actions">
       <span class="live-state">
-        <span class="dot" id="connection-dot" data-state="connecting"></span>
+        <span class="dot" id="connection-dot" data-state="connecting" aria-hidden="true"></span>
         <span id="updated-at">连接中</span>
       </span>
       <a class="ghost" href="https://manager.yanghanlin.cn" rel="noopener">管理中心</a>
@@ -59,6 +59,9 @@
       <button type="button" id="logout-button" class="ghost">退出登录</button>
     </div>
   </header>
+
+  <!-- 断线可见提示：SSE 连续失败时显示，避免「数据看起来还新」的误判 -->
+  <p class="conn-banner" id="conn-banner" role="status" aria-live="polite" hidden>与开发板的状态推送已断开，当前显示的是最后一次成功数据，正在重连…</p>
 
   <div class="shell">
     <aside class="sidebar">
@@ -218,7 +221,7 @@
               </div>
             </div>
             <div class="activity-head">
-              <span class="badge" id="activity-state" data-state="unknown">未知</span>
+              <span class="badge" id="activity-state" data-state="unknown">未选择</span>
               <span class="muted small" id="activity-enabled"></span>
               <span class="muted small" id="activity-stats"></span>
             </div>
@@ -244,17 +247,17 @@
               <button type="button" id="terminal-readonly" class="ghost" title="只读会话仅显示输出，不接受键盘输入">只读模式</button>
               <button type="button" id="terminal-local" class="ghost active" aria-pressed="true" title="本地输入：按键先在本地显示，回车时整行发送">本地输入</button>
               <button type="button" id="terminal-clear" class="ghost">清屏</button>
-              <button type="button" id="terminal-font-dec" class="ghost" title="缩小字号">A−</button>
-              <button type="button" id="terminal-font-inc" class="ghost" title="放大字号">A+</button>
+              <button type="button" id="terminal-font-dec" class="ghost" title="缩小字号" aria-label="缩小终端字号">A−</button>
+              <button type="button" id="terminal-font-inc" class="ghost" title="放大字号" aria-label="放大终端字号">A+</button>
               <button type="button" id="terminal-fullscreen" class="ghost" aria-pressed="false" title="全屏（Esc 退出）">全屏</button>
-              <button type="button" id="terminal-close" class="ghost danger">断开</button>
+              <button type="button" id="terminal-close" class="ghost danger" disabled title="当前没有会话可断开" aria-label="断开终端会话">断开</button>
             </div>
           </div>
           <p class="muted small terminal-hint">
             终端以服务账号（radxa）身份运行，权限与一次 SSH 登录相同：不能执行 sudo，但可以读写该账号的文件。
             键盘输入会实时发送到开发板。
           </p>
-          <div id="terminal-host" class="terminal-host"></div>
+          <div id="terminal-host" class="terminal-host"><p class="terminal-empty" id="terminal-empty">尚未连接 · 点击「新建会话」打开一条命令会话（radxa 账号）</p></div>
         </article>
       </section>
 
@@ -262,5 +265,5 @@
   </div>
 </section>
 
-<script src="/app.js?v=66" defer></script></body>
+<script src="/app.js?v=72" defer></script></body>
 </html>
