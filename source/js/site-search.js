@@ -65,16 +65,28 @@
     return loading;
   }
 
+  // 正文中段的关键词存成 2-gram：长词拆成相邻 2-gram 全部命中才算。
+  function gramsMatch(grams, term) {
+    if (!grams) return false;
+    if (term.length <= 2) return grams.indexOf(term) !== -1;
+    for (var i = 0; i < term.length - 1; i += 1) {
+      if (grams.indexOf(term.slice(i, i + 2)) === -1) return false;
+    }
+    return true;
+  }
+
   function score(item, terms) {
     var title = item.t.toLowerCase();
     var headings = (item.h || []).join(' ').toLowerCase();
     var body = (item.s || '').toLowerCase();
+    var grams = item.g2 || '';
     var total = 0;
 
     for (var i = 0; i < terms.length; i += 1) {
       var term = terms[i];
       if (title.indexOf(term) !== -1) total += 60;
       else if (headings.indexOf(term) !== -1) total += 25;
+      else if (gramsMatch(grams, term)) total += 15;
       else if (body.indexOf(term) !== -1) total += 10;
       else return -1;
     }
@@ -115,7 +127,7 @@
 
     if (!terms.length) {
       setStatus('');
-      resultBox.innerHTML = '<p class="site-search-tip">输入关键词，会同时搜标题、小节标题和正文开头。</p>';
+      resultBox.innerHTML = '<p class="site-search-tip">输入关键词，会同时搜标题、小节标题和正文。</p>';
       return;
     }
 
