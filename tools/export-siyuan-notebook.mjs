@@ -132,6 +132,8 @@ export async function exportNotebook({install = false} = {}) {
   const staging = '/srv/blog/staging';
   await fs.mkdir(staging,{recursive:true,mode:0o700});
   const runDir = await fs.mkdtemp(path.join(staging,'siyuan-export-'));
+// 临时目录用完即删：曾在 staging 累积数百个 runDir
+process.on('exit', () => { try { fs.rmSync(runDir, { recursive: true, force: true }); } catch {} });
   await fs.chmod(runDir,0o700);
   // 思源同步完成后需要时间重建索引，此时导出可能拿到空 ZIP；自动等待并重试
   const archive = path.join(runDir, 'export.zip');
