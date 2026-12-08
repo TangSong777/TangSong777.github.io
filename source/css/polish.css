@@ -1539,6 +1539,12 @@ body.archive-mode .main-inner.category .post-block {
   body.blog-post-mode .post-body img:hover { box-shadow: 0 16px 40px rgba(45, 34, 33, .16); }
   .back-to-top:hover { box-shadow: 0 14px 30px rgba(45, 34, 33, .18); }
 }
+/* 文章卡 hover：siyuan-knowledge.css 的通用 .post-block:hover 仍是旧绿的
+   rgba(28,64,55,.10)，这里用 html 前缀统一成暖色投影。 */
+html body .post-block:hover {
+  border-color: var(--hanlin-edge);
+  box-shadow: 0 16px 40px rgba(45, 34, 33, .10);
+}
 /* 表格容器：投影同样换成暖色 */
 .post-body .table-container { box-shadow: 0 7px 22px rgba(45, 34, 33, .05); }
 /* 正文链接：玫瑰色下划线（原来是灰绿 rgba(95,143,130,.35)） */
