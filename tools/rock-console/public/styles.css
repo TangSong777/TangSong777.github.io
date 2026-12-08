@@ -1184,6 +1184,46 @@ small { font-size: 12px; }
 
 :root { --header-height: 66px; --radius: 12px; }
 #boot { background: var(--canvas); color: var(--muted); display: grid; inset: 0; place-items: center; position: fixed; z-index: 95; }
+
+#boot.is-error .boot-card {
+  display: grid;
+  gap: 10px;
+  place-items: center;
+  max-width: 320px;
+  padding: 26px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px -24px rgba(45, 34, 33, 0.35);
+  text-align: center;
+}
+
+#boot.is-error .boot-card strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+#boot.is-error .boot-card span {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+#boot.is-error .boot-retry {
+  margin-top: 4px;
+  padding: 8px 18px;
+  border: 1px solid var(--teal);
+  background: var(--teal);
+  color: #fff;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#boot.is-error .boot-retry:hover {
+  filter: brightness(1.06);
+}
 #console-view[aria-busy="true"] { visibility: hidden; }
 :is(a, button, input, select, summary, [tabindex="0"]):focus-visible {
   outline: 3px solid var(--hanlin-accent-ink);
