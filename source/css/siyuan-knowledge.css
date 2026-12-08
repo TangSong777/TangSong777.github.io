@@ -95,14 +95,14 @@ body.blog-post-mode .post-block {
   background: var(--hanlin-paper);
   border: 1px solid var(--sy-line);
   border-radius: 20px;
-  box-shadow: 0 16px 44px rgba(45, 67, 59, .09);
+  box-shadow: 0 16px 44px rgba(45, 34, 33, .09);
   padding: 46px 54px;
 }
 
 body.blog-post-mode .post-title { color: var(--sy-ink); letter-spacing: -.025em; }
 body.blog-post-mode .post-meta { color: var(--sy-muted); }
 body.blog-post-mode .post-body { color: var(--ink); }
-body.blog-post-mode .post-body a { border-bottom-color: rgba(95,143,130,.35); color: var(--green); }
+body.blog-post-mode .post-body a { border-bottom-color: rgba(147, 68, 77, .32); color: var(--green); }
 body.blog-post-mode .post-body blockquote { background: var(--green-wash); border-left-color: var(--sy-accent); border-radius: 0 8px 8px 0; }
 body.blog-post-mode .post-body table { border-color: var(--sy-line); }
 body.blog-post-mode .post-body th { background: var(--green-wash); color: var(--sy-ink); }
@@ -113,7 +113,7 @@ body.blog-post-mode .post-body th { background: var(--green-wash); color: var(--
   background: rgba(255, 255, 255, .72);
   border: 1px solid var(--sy-line);
   border-radius: 12px;
-  box-shadow: 0 7px 22px rgba(45, 67, 59, .055);
+  box-shadow: 0 7px 22px rgba(45, 34, 33, .055);
   margin: 1.4em 0;
   max-width: 100%;
   overflow-x: auto;
@@ -211,7 +211,7 @@ body.blog-post-mode .sidebar {
     radial-gradient(circle at 100% 0, rgba(220, 164, 111, .12), transparent 230px),
     var(--hanlin-paper);
   border-left: 1px solid var(--sy-line);
-  box-shadow: -10px 0 36px rgba(45, 69, 61, .08);
+  box-shadow: -10px 0 36px rgba(45, 34, 33, .08);
   color: var(--sy-ink);
   width: 320px;
 }
@@ -300,7 +300,7 @@ body.archive-mode .sidebar {
     radial-gradient(circle at 100% 0, rgba(220, 164, 111, .12), transparent 230px),
     var(--hanlin-paper);
   border-left: 1px solid var(--sy-line);
-  box-shadow: -10px 0 36px rgba(45, 69, 61, .08);
+  box-shadow: -10px 0 36px rgba(45, 34, 33, .08);
   color: var(--sy-ink);
   width: 320px;
 }
@@ -321,7 +321,7 @@ body.archive-mode .main-inner.category .post-block {
   background: var(--hanlin-paper);
   border: 1px solid var(--sy-line);
   border-radius: 20px;
-  box-shadow: 0 16px 44px rgba(45, 67, 59, .09);
+  box-shadow: 0 16px 44px rgba(45, 34, 33, .09);
   padding: 44px 52px 54px;
 }
 
@@ -434,7 +434,7 @@ body.siyuan-mode .footer-inner {
 
 body.siyuan-mode .main { min-width: 0; }
 body.siyuan-mode .main-inner { display: block; }
-body.siyuan-mode .post-block { border-radius: 18px; box-shadow: 0 10px 35px rgba(45, 67, 59, .07); padding: 42px 52px; }
+body.siyuan-mode .post-block { border-radius: 18px; box-shadow: 0 10px 35px rgba(45, 34, 33, .07); padding: 42px 52px; }
 body.siyuan-mode .post-title { color: var(--sy-ink); letter-spacing: -.02em; }
 body.siyuan-mode .post-body { color: var(--ink); }
 body.siyuan-mode .post-body a { border-bottom-color: rgba(95, 143, 130, .35); color: var(--green); }
@@ -446,7 +446,7 @@ body.siyuan-mode .sidebar {
     radial-gradient(circle at 100% 0, rgba(220, 164, 111, .12), transparent 230px),
     var(--hanlin-paper);
   border-left: 1px solid var(--sy-line);
-  box-shadow: -10px 0 36px rgba(45, 69, 61, .08);
+  box-shadow: -10px 0 36px rgba(45, 34, 33, .08);
   box-sizing: border-box;
   color: var(--sy-ink);
   width: 320px;
@@ -722,7 +722,7 @@ a.tag-cloud-tags a,
 .post-block {
   background: var(--paper);
   border: 1px solid var(--line);
-  box-shadow: 0 1px 3px rgba(28, 64, 55, .04);
+  box-shadow: 0 1px 3px rgba(45, 34, 33, .04);
   margin-bottom: 22px;
   padding: 26px 30px 24px;
   transition: box-shadow .22s ease, transform .22s ease, border-color .22s ease;
@@ -730,7 +730,7 @@ a.tag-cloud-tags a,
 
 .post-block:hover {
   border-color: var(--green-line);
-  box-shadow: 0 12px 34px rgba(28, 64, 55, .10);
+  box-shadow: 0 12px 34px rgba(45, 34, 33, .10);
   transform: translateY(-2px);
 }
 
@@ -845,7 +845,7 @@ body.blog-home-mode .blog-home-feed > .post-block {
 
 body.blog-home-mode .blog-home-feed > .post-block:hover {
   border-color: var(--green-line);
-  box-shadow: 0 16px 40px rgba(45, 67, 59, .12);
+  box-shadow: 0 16px 40px rgba(45, 34, 33, .12);
   transform: translateY(-2px);
 }
 
@@ -1073,7 +1073,7 @@ body.blog-post-mode .post-nav-item a {
 }
 
 body.blog-post-mode .post-nav-item:hover {
-  box-shadow: 0 10px 26px rgba(45, 67, 59, .1);
+  box-shadow: 0 10px 26px rgba(45, 34, 33, .1);
   transform: translateY(-1px);
 }
 
@@ -1678,7 +1678,7 @@ body.archive-mode .collection-title .collection-header {
 
 .sidebar .site-author-image {
   border: 3px solid var(--hanlin-selected-line);
-  box-shadow: 0 6px 18px rgba(28, 64, 55, .10);
+  box-shadow: 0 6px 18px rgba(45, 34, 33, .10);
   /* NexT 只给 max-width: 96px，竖长构图会拉成两百多像素高的椭圆，
      把「标签 / 归档」一路挤下去，这里裁成正方形圆头像。 */
   height: 88px;
