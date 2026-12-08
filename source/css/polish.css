@@ -1568,3 +1568,12 @@ html body .post-toc .nav li.active > .nav-link::before,
 html body .post-toc .nav-level-2.active > .nav-link::before {
   background: var(--green);
 }
+
+
+/* ── 23. 代码块内边距 ────────────────────────────────────────────────
+   思源导出的无语言代码块沿用 theme 的 10px 8px，左右 8px 让长代码贴边；
+   统一到 14px，与有语言的 highlight 块视觉一致。 */
+body.blog-post-mode .post-body pre {
+  padding-left: 14px;
+  padding-right: 14px;
+}
