@@ -25,8 +25,6 @@ categories:
 > **更新**：2026-08-22  
 > **来源**：原创
 
-# Prompt-基于OpenWrt与ZeroTier的个人组网
-
 我有一台 OpenWrt 路由器，需要设计一个双场景网络访问方案。
 
 网络结构：

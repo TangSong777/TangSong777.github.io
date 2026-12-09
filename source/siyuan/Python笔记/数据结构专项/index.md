@@ -23,8 +23,6 @@ categories:
 > **更新**：2026-08-17  
 > **来源**：原创
 
-# 数据结构专项
-
 > Python 四大内置数据结构：list、tuple、set、dict 的系统梳理。  
 > 参考来源：[python基础 | がんばろう](https://yhblogs.cn/posts/60233.html)
 
