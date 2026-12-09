@@ -2342,7 +2342,6 @@ body.siyuan-mode .post-body li > p {
 /* 二级以下的子列表挂一条极淡竖线交代层级，比纯缩进好读 */
 body.siyuan-mode .post-body li > ul,
 body.siyuan-mode .post-body li > ol {
-  border-left: 1px solid var(--sy-line);
   margin-left: 2px;
   padding-left: 12px;
 }

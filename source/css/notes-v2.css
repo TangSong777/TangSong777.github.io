@@ -570,7 +570,6 @@ body.siyuan-mode .post-body li { margin: 5px 0; }
 body.siyuan-mode .post-body li > p { margin: 0; }
 body.siyuan-mode .post-body li > ul,
 body.siyuan-mode .post-body li > ol {
-  border-left: 2px solid var(--green-line);
   margin: 5px 0 5px 4px;
   padding-left: 14px;
 }
