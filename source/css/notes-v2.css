@@ -570,8 +570,8 @@ body.siyuan-mode .post-body li { margin: 5px 0; }
 body.siyuan-mode .post-body li > p { margin: 0; }
 body.siyuan-mode .post-body li > ul,
 body.siyuan-mode .post-body li > ol {
-  margin: 5px 0 5px 4px;
-  padding-left: 14px;
+  margin: 5px 0;
+  padding-left: 1.6em;
 }
 body.siyuan-mode .post-body li::marker { color: var(--nv2-accent); }
 
