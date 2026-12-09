@@ -1471,7 +1471,7 @@ body.siyuan-mode.is-knowledge-home .post-body h3.idx-sec {
   letter-spacing: 0;
   line-height: 1.5;
   margin: 0 0 6px;
-  padding: 0;
+  padding: 0 0 0 18px;
 }
 body.siyuan-mode.is-knowledge-home .post-body h2.idx-sec {
   font-size: 17px;
@@ -1480,6 +1480,33 @@ body.siyuan-mode.is-knowledge-home .post-body h2.idx-sec {
 body.siyuan-mode.is-knowledge-home .post-body h3.idx-sec {
   font-size: 14.5px;
   font-weight: 500;
+  margin-bottom: 3px;
+}
+/* 索引页列表符号：分类用实心圆点、文档用空心圆点；负 margin 把符号移进左侧
+   padding 区，标题换行后第二行自动对齐到文字起点。 */
+body.siyuan-mode.is-knowledge-home .post-body h2.idx-sec::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: -18px;
+  margin-right: 11px;
+  border-radius: 50%;
+  background: var(--hanlin-accent-ink);
+  vertical-align: 2px;
+}
+body.siyuan-mode.is-knowledge-home .post-body h3.idx-sec::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: -18px;
+  margin-right: 12px;
+  border-radius: 50%;
+  border: 1.5px solid var(--hanlin-accent-ink);
+  background: transparent;
+  vertical-align: 2px;
+  box-sizing: border-box;
 }
 body.siyuan-mode.is-knowledge-home .post-body .idx-sec > a {
   border: 0;
