@@ -417,7 +417,6 @@ body.siyuan-mode .post-body li {
 
 body.siyuan-mode .post-body li > ul,
 body.siyuan-mode .post-body li > ol {
-  border-left: 2px solid var(--sy-line, #e3ece8);
   margin: 4px 0 4px 6px;
   padding-left: 14px;
 }
