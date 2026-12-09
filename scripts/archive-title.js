@@ -12,8 +12,14 @@ hexo.extend.filter.register('after_render:html', function (str) {
   const canonical = /<link rel="canonical" href="([^"]+)"/.exec(str);
   if (!canonical) return str;
 
+  // 主归档页（/archives/）先把上游的「嗯..! 目前共计 N 篇日志。继续努力。」换成站内语气。
+  const cleaned = str.replace(
+    /嗯\.\.!\s*目前共计\s*(\d+)\s*篇日志。\s*继续努力。/,
+    "目前共计 $1 篇日志。",
+  );
+
   const matched = /\/archives\/(\d{4})(?:\/(\d{2}))?\//.exec(canonical[1]);
-  if (!matched) return str;
+  if (!matched) return cleaned;
 
   const year = Number(matched[1]);
   const month = matched[2] ? Number(matched[2]) : null;
@@ -25,7 +31,7 @@ hexo.extend.filter.register('after_render:html', function (str) {
   const count = posts.length;
   const label = month ? `${year} 年 ${month} 月` : `${year} 年`;
 
-  return str
+  return cleaned
     .replace(/(目前共计\s*)\d+(\s*篇日志)/, `$1${count}$2`)
     .replace(
       /<span class="collection-header">\d{4}(<span class="collection-year-count">\d+<\/span>)?<\/span>/,
