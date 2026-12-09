@@ -23,6 +23,8 @@ categories:
 > **更新**：2026-08-04  
 > **来源**：原创
 
+# daily note
+
 - 📆 [2026](/siyuan/daily-note/2026/)
 
   - 🗓 [08](/siyuan/daily-note/2026/08/)
