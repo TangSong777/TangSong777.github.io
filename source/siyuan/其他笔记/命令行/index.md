@@ -23,8 +23,6 @@ categories:
 > **更新**：2026-08-25  
 > **来源**：原创
 
-# 命令行
-
 - 📄 [SSH专项](/siyuan/其他笔记/命令行/SSH专项/)
 - 📄 [Linux专项](/siyuan/其他笔记/命令行/Linux专项/)
 - 📄 [PowerShell专项](/siyuan/其他笔记/命令行/PowerShell专项/)
