@@ -139,7 +139,7 @@ ssh-copy-id user@host     # 把公钥追加到服务器 ~/.ssh/authorized_keys
 ```text
 # ~/.ssh/config
 Host rock
-    HostName 192.0.2.20
+    HostName 192.168.1.100
     User root
     Port 22
     IdentityFile ~/.ssh/id_ed25519

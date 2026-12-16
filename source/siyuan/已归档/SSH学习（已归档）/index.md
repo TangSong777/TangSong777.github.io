@@ -91,7 +91,7 @@ ssh-copy-id user@host
 ```text
 # ~/.ssh/config
 Host rock
-    HostName 192.0.2.20
+    HostName 192.168.1.100
     User root
     Port 22
     IdentityFile ~/.ssh/id_ed25519
@@ -346,7 +346,7 @@ ssh -L 8080:localhost:8000 rock
 ```bash
 # 使用SSH config别名
 Host rock
-    HostName 192.0.2.20
+    HostName 192.168.1.100
     User root
     Port 22
     IdentityFile ~/.ssh/id_ed25519
