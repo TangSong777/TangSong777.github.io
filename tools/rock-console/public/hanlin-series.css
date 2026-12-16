@@ -175,3 +175,13 @@
 
 /* label/field 上的 hidden 不能靠 display:grid 兜住，单独锁死 */
 .hl-login [hidden] { display: none !important; }
+
+@media (max-width: 480px), (max-height: 540px) {
+  .hl-login { padding: 14px; }
+  .hl-login-panel { min-width: 0; min-height: auto; }
+  .hl-login-brand { padding: 16px 18px; }
+  .hl-login-card { grid-template-columns: minmax(0, 1fr); padding: 16px 18px; }
+  .hl-login-card input { min-width: 0; }
+  .hl-login-lead { min-height: 0; }
+  .hl-login-card button[type="submit"] { margin-top: 10px; }
+}

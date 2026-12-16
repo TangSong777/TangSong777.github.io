@@ -3,9 +3,9 @@ scheme: Muse
 darkmode: false
 
 favicon:
-  small: /images/favicon.png
-  medium: /images/favicon.png
-  apple_touch_icon: /images/avatar-180.jpg
+  small: /images/favicon-blog-16.png
+  medium: /images/favicon-blog-32.png
+  apple_touch_icon: /images/favicon-blog-180.png
   safari_pinned_tab: false
 
 avatar:

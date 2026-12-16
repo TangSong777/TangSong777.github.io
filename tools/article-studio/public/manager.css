@@ -474,3 +474,13 @@ mark { background: var(--warn-light); color: var(--warn); }
   .login-intro { padding: 24px; }
   .login-intro h1 { font-size: 36px; margin-top: 10px; }
 }
+
+@media (max-width: 900px) {
+  .editor-layout { height: auto; grid-template-rows: auto max(540px, 70dvh); }
+}
+@media (max-width: 480px) {
+  .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tab { justify-content: center; min-height: 44px; padding-inline: 6px; }
+  .top-actions { flex: 1 1 auto; justify-content: flex-end; }
+  .top-actions .top-btn { min-height: 44px; padding-inline: 7px; }
+}

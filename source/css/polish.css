@@ -1652,3 +1652,24 @@ body.reader-mode .post-body p { font-size: 17px; }
 @media (max-width: 991px) {
   .reader-toggle { display: none; }
 }
+
+/* NexT 的桌面侧栏在缩窄窗口时仍保留展开状态。 */
+@media (max-width: 991px) {
+  body:is(.blog-home-mode, .siyuan-mode, .archive-mode) .sidebar-dimmer,
+  body.archive-mode .sidebar { display: none !important; }
+}
+@media (width < 1200px) {
+  body.blog-post-mode .reading-sidebar-toggle:not([hidden]) {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    right: calc(16px + env(safe-area-inset-right, 0px));
+  }
+  body.blog-post-mode .back-to-top {
+    bottom: -90px;
+    visibility: hidden;
+  }
+  body.blog-post-mode .back-to-top.back-to-top-on {
+    bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    visibility: visible;
+  }
+}

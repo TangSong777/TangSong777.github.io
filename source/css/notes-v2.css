@@ -1303,3 +1303,10 @@ body.is-knowledge-home .nv2-copyright {
     display: none;
   }
 }
+
+@media (max-width: 480px) {
+  .siyuan-hero { padding: 22px 14px; margin-bottom: 22px; }
+  .siyuan-hero-kicker { letter-spacing: .08em; }
+  .siyuan-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 18px; }
+  .siyuan-stat { text-align: center; padding: 8px 2px; }
+}

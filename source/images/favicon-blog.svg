@@ -1,5 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="学">
-  <rect width="64" height="64" rx="14" fill="#93444d"/>
-  <rect x="3.5" y="3.5" width="57" height="57" rx="11.5" fill="none" stroke="rgba(255,255,255,0.24)" stroke-width="1.5"/>
-  <text x="32" y="32" text-anchor="middle" dominant-baseline="central" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-size="40" font-weight="700" fill="#fffcf9">学</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="学">
+  <rect x="4" y="4" width="120" height="120" rx="23" fill="#F8F8F6" stroke="#CF6266" stroke-width="8"/>
+  <path d="M28.08 78.02H65.1V90.15C65.1 92.6 63.05 94.64 60.53 94.64H50.06V100.0H60.53C65.97 100.0 70.46 95.67 70.46 90.15V78.02H99.92V72.67H74.63C79.12 67.94 83.3 61.64 87.16 53.92H36.9V59.27H78.42C75.58 64.0 71.56 68.65 66.76 72.67H28.08ZM87.4 28.47 85.03 37.45H66.68V28.0H61.32V37.45H42.89L40.6 28.47L35.4 29.81L37.37 37.69C32.81 38.56 29.34 42.57 29.34 47.38V51.55H34.7V47.38C34.7 44.86 36.74 42.81 39.26 42.81H88.74C91.26 42.81 93.3 44.86 93.3 47.38V51.55H98.66V47.38C98.66 42.57 95.12 38.56 90.63 37.69L92.6 29.81Z" stroke="#000" stroke-width="2" stroke-linejoin="round"/>
 </svg>

@@ -207,7 +207,9 @@ body.site-search-open { overflow: hidden; }
 
 @media (max-width: 767px) {
   .site-search-trigger {
-    bottom: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    justify-content: center;
     min-height: 44px;
     min-width: 44px;
     padding: 0;

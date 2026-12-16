@@ -1509,3 +1509,19 @@ small { font-size: 12px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; }
 }
+
+@media (max-width: 540px) {
+  .topbar { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .topbar-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .topbar-actions .live-state {
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: 26px;
+    padding-block: 2px;
+  }
+  .topbar-actions .ghost { justify-content: center; text-align: center; }
+}
