@@ -445,7 +445,7 @@
       }
       if (results[2]) state.comments = results[2].comments || [];
       if (results[3]) state.submissions = results[3].submissions || [];
-      if (results[4]) state.pending = results[4] || { articles: [], ahead: 0 };
+      state.pending = results[4] || null;
       applyHistory(results[5]);
       render();
       if (failed.length) {
@@ -494,15 +494,35 @@
   }
 
   /* ---------------- 视图 ---------------- */
+  function publicationStatus() {
+    var info = state.pending;
+    if (!info || !Array.isArray(info.articles) || !Number.isInteger(info.ahead) || info.ahead < 0) {
+      return { warning: '发布状态获取失败，请刷新重试' };
+    }
+    if (info.ahead > 1) {
+      return { warning: '仓库需要同步，请检查 Rock 与 GitHub 的提交历史' };
+    }
+    var count = info.articles.length;
+    var text = count ? count + ' 篇文章未上线' : '';
+    if (info.ahead === 1) {
+      return { text: text ? text + '，另有 1 个提交待核验' : '1 个提交待核验', action: '核验并推送' };
+    }
+    return { text: text, action: '立即上线' };
+  }
+
   function viewOverview() {
     var pending = state.submissions.filter(function (item) { return (item.status || 'pending') === 'pending'; }).length;
     var approved = state.submissions.filter(function (item) { return item.status === 'approved'; }).length;
     var pendingComments = state.comments.filter(function (item) { return (item.status || 'approved') === 'pending'; }).length;
     var drafts = state.studioDirty;
-    var unshipped = (state.pending && state.pending.articles || []).length;
+    var publication = publicationStatus();
     var todos = [];
     if (drafts) todos.push('<li><button class="link" data-action="save-all">先保存 ' + drafts + ' 篇有改动的文章</button></li>');
-    if (unshipped) todos.push('<li><button class="link" data-action="publish-all">' + unshipped + ' 篇文章改动还没上线</button></li>');
+    if (publication.warning) {
+      todos.push('<li>' + publication.warning + '</li>');
+    } else if (publication.text) {
+      todos.push('<li><button class="link" data-action="publish-all">' + publication.text + ' · ' + publication.action + '</button></li>');
+    }
     if (pending) todos.push('<li><button class="link" data-view="review">' + pending + ' 条内容补充申请待审核</button></li>');
     if (pendingComments) todos.push('<li><button class="link" data-view="review">' + pendingComments + ' 条评论待审核</button></li>');
     return '<section class="overview-summary" aria-label="内容统计"><div class="stats">' +
@@ -516,7 +536,7 @@
       '<section class="card"><div class="card-head"><h2>待办</h2></div>' +
       (todos.length ? '<ul class="todo">' + todos.join('') + '</ul>'
         : '<div class="empty-box compact"><div class="empty-glyph" aria-hidden="true">✓</div>' +
-        '<p class="empty-title">没有待处理的事</p><p class="empty-why">改动都已保存并上线。</p></div>') + '</section>' +
+        '<p class="empty-title">没有待处理的事</p><p class="empty-why">当前没有待发布的文章改动。</p></div>') + '</section>' +
       '<section class="card"><div class="card-head"><h2>常用入口</h2></div><div class="row-actions">' +
       '<button class="btn" data-view="articles">文章与排序</button>' +
       '<button class="btn" data-view="review">内容与评论审核</button>' +
@@ -551,13 +571,10 @@
 
   function viewPinned() {
     var list = orderedArticles();
-    var pendingCount = (state.pending && state.pending.articles || []).length;
-    var pendingAhead = (state.pending && state.pending.ahead) || 0;
-    var pendingNote = pendingCount
-      ? '<strong>还有 ' + pendingCount + ' 篇改动没上线</strong>，点下面的按钮或右上角「立即上线」才会更新到博客。'
-      : (pendingAhead ? '有 ' + pendingAhead + ' 个提交还没推送到 GitHub，点「立即上线」推送。' : '当前改动都已经上线。');
+    var publication = publicationStatus();
+    var pendingNote = publication.warning || publication.text || '当前没有待发布的文章改动。';
     var head = '<div class="card-head"><h2>文章排序（' + list.length + '）</h2><div class="card-actions">' +
-      (pendingCount || pendingAhead ? '<button class="btn primary" data-action="publish-all">立即上线</button>' : '') +
+      (publication.text ? '<button class="btn primary" data-action="publish-all">' + publication.action + '</button>' : '') +
       '<button class="btn" data-action="order-reset">恢复按时间排序</button>' +
       '<button class="btn" data-action="article-mode" data-mode="edit">返回文章</button></div></div>';
     if (!list.length) return '<section class="card">' + head + '<p class="empty">还没有文章</p></section>';
@@ -923,13 +940,14 @@
       review: viewReview,
       privacy: viewPrivacyHub,
     };
-    var pendingCount = (state.pending && state.pending.articles || []).length;
-    var pendingAhead = (state.pending && state.pending.ahead) || 0;
-    var pendingText = pendingCount ? pendingCount + ' 篇未上线' : (pendingAhead ? pendingAhead + ' 个提交待推送' : '');
-    var pendingChip = pendingText
-      ? '<button class="top-btn top-btn-accent" data-action="publish-all" title="把这些改动构建并推送到线上">' +
-        pendingText + ' · 立即上线</button>'
-      : '';
+    var publication = publicationStatus();
+    var pendingChip = '';
+    if (publication.warning) {
+      pendingChip = '<span role="status" title="' + publication.warning + '">发布状态待检查</span>';
+    } else if (publication.text) {
+      pendingChip = '<button class="top-btn top-btn-accent" data-action="publish-all">' +
+        publication.text + ' · ' + publication.action + '</button>';
+    }
     var dirtyChip = '<button class="top-btn" data-action="save-all"' + (state.studioDirty ? '' : ' disabled') + '>' +
       (state.studioDirty ? '保存（' + state.studioDirty + ' 篇）' : '保存') + '</button>';
     var pageTitles = { overview: '概览', articles: '文章', review: '审核', privacy: '隐私' };
