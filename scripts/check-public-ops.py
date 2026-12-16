@@ -1,4 +1,5 @@
 """Check public deployment notes without displaying values."""
+import argparse
 import ipaddress
 from pathlib import Path
 import re
@@ -49,6 +50,21 @@ def scrub_ops(text: str) -> str:
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sanitize-export", type=Path)
+    args = parser.parse_args()
+    if args.sanitize_export:
+        root = args.sanitize_export.resolve(strict=True)
+        for page in root.rglob("*.md"):
+            name = Path("source/siyuan") / page.relative_to(root)
+            if ops_path(name.as_posix()):
+                text = page.read_text(encoding="utf-8")
+                cleaned = scrub_ops(text)
+                if scrub_ops(cleaned) != cleaned:
+                    raise SystemExit("Unstable public redaction")
+                if cleaned != text:
+                    page.write_text(cleaned, encoding="utf-8")
+        return
     sources = list(Path("source").rglob("*.md"))
     sources.append(Path("tools/article-studio/public/__fakeapi.js"))
     matches = []

@@ -96,7 +96,7 @@ Moonlight 是 NVIDIA GameStream 协议的客户端，Sunshine 是它的开源服
 
 ZeroTier 能连上，但**串流不该走它**，原因有三层，按发现顺序写：
 
-1. **会偷偷走 ZeroTier。**  第一次实测（2026-11-03，593 秒）时看日志才发现 socket 绑在 ​`192.168.195.5`：
+1. **会偷偷走 ZeroTier。**  第一次实测（2026-11-03，593 秒）时看日志才发现 socket 绑在 ​`192.0.2.20`：
 
    ```
    Processing new PC "TangSong.local." from mDNS with local address "████:47989"
@@ -242,9 +242,9 @@ Desktop resolution [1920x1080], Display refresh rate [60Hz], Requested frame rat
 | ----------------| ----------------------| ----------------------------------------------|
 |主机公网 IPv6|由 ​`PrefixOrigin=RouterAdvertisement`​ + ​`SuffixOrigin=Link` 决定|前缀由运营商下发，后缀随网卡走，重启一般不变|
 |主机域名|`stream.yanghanlin.cn`|Cloudflare AAAA，TTL 60|
-|Rock 公网 IPv6|`240e:399:f93:eac0::1a2b:3c4d/64`|用 ​`eui64`​ + ​`ipv6.token` 固定后缀，前缀变则变|
+|Rock 公网 IPv6|`2001:db8::20/64`|用 ​`eui64`​ + ​`ipv6.token` 固定后缀，前缀变则变|
 |Rock 内网 IPv4|`████/24`​，网关 ​`████`|有线|
-|ZeroTier|主机 ​`████`​，Rock ​`192.168.195.5`|管理通道|
+|ZeroTier|主机 ​`████`​，Rock ​`192.0.2.20`|管理通道|
 
 ### 4.2 Cloudflare DDNS
 
@@ -261,7 +261,7 @@ Desktop resolution [1920x1080], Display refresh rate [60Hz], Requested frame rat
 
 **更新逻辑**：先 ​`GET /zones?name=`​ 拿 zone id，再 ​`GET /zones/{id}/dns_records?type=AAAA&name=`​，一致就退出，不一致则 ​`PATCH`​ 已有记录或 ​`POST`​ 新建（​`proxied=false`​ 灰云，​`ttl=60`）。
 
-**验证必须从外部看。**  本机 ​`nslookup`​ / ​`Resolve-DnsName`​ 会被 mihomo/Clash 的 TUN fake-ip 劫持，返回 ​`2001:2::2a1` 这种假地址（TTL 1）。正确做法是从 rock 查：
+**验证必须从外部看。**  本机 ​`nslookup`​ / ​`Resolve-DnsName`​ 会被 mihomo/Clash 的 TUN fake-ip 劫持，返回 ​`2001:db8::20` 这种假地址（TTL 1）。正确做法是从 rock 查：
 
 ```bash
 dig +short AAAA stream.yanghanlin.cn @1.1.1.1
@@ -281,7 +281,7 @@ dig +short AAAA stream.yanghanlin.cn @1.1.1.1
 ### 4.4 IPv6 稳定性
 
 - Rock 侧：​`net.ipv6.conf.all.use_tempaddr = 0`​（关临时地址）、​`eui64`​ + ​`ipv6.token "::1a2b:3c4d"` 固定后缀
-- 双网卡会打架：之前有线 ​`████`​ 和无线 ​`192.168.6.6`​ 同网段，IPv6 默认路由有两条；已经 ​`nmcli radio wifi off`​ + ​`autoconnect no` 关掉无线
+- 双网卡会打架：之前有线 ​`████`​ 和无线 ​`192.0.2.20`​ 同网段，IPv6 默认路由有两条；已经 ​`nmcli radio wifi off`​ + ​`autoconnect no` 关掉无线
 - 前缀寿命：运营商下发 ​`valid_lft`​ 约 3600 s、​`preferred_lft`​ 约 1800 s。**前缀换了会话会断**，DDNS 只能保证「下次能连上」
 
 ## 五、客户端侧：Rock 5B+

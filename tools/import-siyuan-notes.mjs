@@ -795,6 +795,11 @@ async function main() {
         await fs.writeFile(target, markdown, 'utf8');
       }
 
+      const checker = fileURLToPath(new URL('../scripts/check-public-ops.py', import.meta.url));
+      const python = process.platform === 'win32' ? 'python' : 'python3';
+      const check = spawnSync(python, [checker, '--sanitize-export', stagedKnowledge], { stdio: 'inherit' });
+      if (check.status !== 0) throw check.error || new Error('Public note redaction failed');
+
       const articleRoot = path.join(options.blogDir, 'source', '_posts');
       const articleCount = await exists(articleRoot, 'directory')
         ? (await walkFiles(articleRoot, (file) => file.toLowerCase().endsWith('.md'))).length
