@@ -1,7 +1,7 @@
 ---
 title: '学习文档'
 date: '2026-08-24T09:25:17+08:00'
-updated: '2026-11-20T10:23:41+08:00'
+updated: '2026-12-23T15:23:53+08:00'
 layout: page
 type: siyuan-note
 notebook: '学习笔记'
@@ -26,8 +26,8 @@ categories:
 
 # 学习文档
 
-- 📄 [计算机网络专项](/siyuan/其他笔记/计算机网络/学习文档/计算机网络专项/)
-- 📄 [ZeroTier专项](/siyuan/其他笔记/计算机网络/学习文档/ZeroTier专项/)
+- [📘](/siyuan/其他笔记/计算机网络/学习文档/计算机网络专项/) 计算机网络专项
+- [🔗](/siyuan/其他笔记/计算机网络/学习文档/ZeroTier专项/) ZeroTier专项
 
 <section class="siyuan-references" aria-label="文档引用">
 
