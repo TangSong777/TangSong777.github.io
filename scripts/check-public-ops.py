@@ -22,6 +22,12 @@ def ops_path(path: str) -> bool:
            name == "tools/article-studio/public/__fakeapi.js"
 
 
+# Python also classifies the three RFC 5737 documentation ranges as private.
+EXAMPLE_BLOCKS = tuple(map(ipaddress.ip_network, (
+    "192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24",
+)))
+
+
 def scrub_ip(match):
     try:
         ip = ipaddress.ip_address(match[0])
@@ -34,7 +40,7 @@ def scrub_ip(match):
     if not (ip.is_private or ip in ipaddress.ip_network("100.64.0.0/10")):
         return match[0]
     first, _, _, last = match[0].split(".")
-    if last in {"0", "255"} or first == "0" or ip in ipaddress.ip_network("192.0.2.0/24"):
+    if last in {"0", "255"} or first == "0" or any(ip in block for block in EXAMPLE_BLOCKS):
         return match[0]
     return "192.0.2.20"
 

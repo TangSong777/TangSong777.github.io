@@ -13,7 +13,7 @@
    */
 
   var ENDPOINT = '/search-index.json';
-  var cache = null;
+  var compareTitles = new Intl.Collator('zh-Hans-CN').compare;
   var loading = null;
   var items = null;
   var overlay = null;
@@ -55,12 +55,17 @@
         return res.json();
       })
       .then(function (data) {
-        items = (data && data.items) || [];
+        if (!Array.isArray(data && data.items)) throw new Error('Invalid search index');
+        items = data.items.map(function (item) {
+          item.searchTitle = item.t.toLowerCase();
+          item.searchHeadings = (item.h || []).join(' ').toLowerCase();
+          item.searchBody = (item.s || '').toLowerCase();
+          return item;
+        });
         return items;
       })
-      .catch(function () {
-        items = [];
-        return items;
+      .finally(function () {
+        loading = null;
       });
     return loading;
   }
@@ -76,9 +81,9 @@
   }
 
   function score(item, terms, allowPartial) {
-    var title = item.t.toLowerCase();
-    var headings = (item.h || []).join(' ').toLowerCase();
-    var body = (item.s || '').toLowerCase();
+    var title = item.searchTitle;
+    var headings = item.searchHeadings;
+    var body = item.searchBody;
     var grams = item.g2 || '';
     var total = 0;
     var hits = 0;
@@ -121,7 +126,7 @@
       })
       .sort(function (a, b) {
         if (b.score !== a.score) return b.score - a.score;
-        return a.item.t.localeCompare(b.item.t, 'zh-Hans-CN');
+        return compareTitles(a.item.t, b.item.t);
       })
       .slice(0, 30)
       .map(function (row) {
@@ -277,17 +282,33 @@
     overlay.appendChild(panel);
     document.body.appendChild(overlay);
     document.body.classList.add('site-search-open');
+    var panelOverlay = overlay;
     window.requestAnimationFrame(function () {
-      overlay.classList.add('is-open');
+      if (overlay === panelOverlay) overlay.classList.add('is-open');
     });
 
     input.focus();
 
-    input.addEventListener('input', function () {
-      var terms = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      if (!items) render([]);
-      else render(terms);
+    function updateResults() {
+      if (overlay !== panelOverlay) return;
+      if (items) {
+        render(input.value.trim().toLowerCase().split(/\s+/).filter(Boolean));
+        return;
+      }
+      if (loading && resultBox.getAttribute('aria-busy') === 'true') return;
+      resultBox.setAttribute('aria-busy', 'true');
+      resultBox.textContent = '正在载入索引…';
+      load().then(updateResults, function () {
+        if (overlay !== panelOverlay) return;
+        resultBox.textContent = '索引加载失败，继续输入或重新打开可重试。';
+      }).finally(function () {
+        if (overlay === panelOverlay) resultBox.removeAttribute('aria-busy');
+      });
+    }
+    input.addEventListener('input', function (event) {
+      if (!event.isComposing) updateResults();
     });
+    input.addEventListener('compositionend', updateResults);
 
     input.addEventListener('keydown', function (event) {
       if (event.key === 'ArrowDown') {
@@ -310,10 +331,7 @@
       if (event.target === overlay) close();
     });
 
-    load().then(function () {
-      if (!overlay) return;
-      render(input.value.trim().toLowerCase().split(/\s+/).filter(Boolean));
-    });
+    updateResults();
   }
 
   function isTyping(target) {

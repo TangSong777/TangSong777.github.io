@@ -307,6 +307,16 @@
 
   /* ── 9. 搜索 ──────────────────────────────────────────────────────────── */
   var search = panel.querySelector('.siyuan-tree-search');
+  // The tree stays mounted while filtering. Keep child references and search keys.
+  var searchRows = Array.from(tree.querySelectorAll('.nt-item'), function (li) {
+    var link = li.querySelector(':scope > .nt-row > .nt-link');
+    return {
+      li: li,
+      title: link ? link.textContent.toLowerCase() : '',
+      children: Array.from(li.querySelectorAll(':scope > .nt-kids > .nt-item')),
+      top: li.parentElement === tree
+    };
+  }).reverse();
 
   function setOpenState(li, open) {
     var kids = li.querySelector(':scope > .nt-kids');
@@ -319,15 +329,13 @@
 
   search.addEventListener('input', function () {
     var term = search.value.trim().toLowerCase();
-    var items = Array.prototype.slice.call(tree.querySelectorAll('.nt-item'));
-
     if (!term) {
-      items.forEach(function (li) { li.hidden = false; });
-      items.forEach(function (li) {
+      searchRows.forEach(function (row) {
+        var li = row.li;
+        if (li.hidden) li.hidden = false;
         var key = li.dataset.key;
-        var depth = li.parentElement === tree ? 0 : 1;
         var open = ancestorsOfCurrent[key] ||
-          (Object.prototype.hasOwnProperty.call(expanded, key) ? expanded[key] !== false : depth === 0);
+          (Object.prototype.hasOwnProperty.call(expanded, key) ? expanded[key] !== false : row.top);
         setOpenState(li, open);
       });
       empty.hidden = true;
@@ -337,15 +345,15 @@
 
     var hits = 0;
     // 自底向上：先判断子项，再把命中的祖先展开
-    items.slice().reverse().forEach(function (li) {
-      var link = li.querySelector(':scope > .nt-row > .nt-link');
-      var own = link && link.textContent.toLowerCase().indexOf(term) >= 0;
-      var childHit = Array.prototype.some.call(li.querySelectorAll(':scope > .nt-kids > .nt-item'), function (child) {
+    searchRows.forEach(function (row) {
+      var li = row.li;
+      var childHit = row.children.some(function (child) {
         return !child.hidden;
       });
-      li.hidden = !(own || childHit);
-      if (!li.hidden && depthOf(li) === 0) hits++;
-      if (childHit) setOpenState(li, true);
+      var show = childHit || row.title.includes(term);
+      if (li.hidden === show) li.hidden = !show;
+      if (show && row.top) hits++;
+      if (childHit && !li.classList.contains('is-open')) setOpenState(li, true);
     });
     empty.hidden = hits > 0;
     scroller.scrollTop = 0;
@@ -380,13 +388,4 @@
     }
   });
 
-  function depthOf(li) {
-    var depth = 0;
-    var node = li.parentElement;
-    while (node && node !== tree) {
-      if (node.classList && node.classList.contains('nt-item')) depth++;
-      node = node.parentElement;
-    }
-    return depth;
-  }
 })();

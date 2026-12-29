@@ -120,47 +120,43 @@ function hashOf(relPath) {
 
 const mainCssVersion = hashOf('source/_data/styles.styl');
 
-// 这两个脚本也用内容指纹：以前写死 `?v=20261037`，每次改完都得手工 bump，
-// 忘了就是「改了没生效」；siyuan-data.js 还会在每次笔记同步时整体重写。
-const shellVersion = hashOf('source/js/site-shell.js');
-const knowledgeVersion = hashOf('source/js/siyuan-knowledge.js');
+// Keep notebook data separate so a new export doesn't invalidate the reader code.
 const dataVersion = hashOf('source/js/siyuan-data.js');
-const polishJsVersion = hashOf('source/js/polish.js');
-const polishScript = `<script src="${siteRoot}js/polish.js?v=${polishJsVersion}" defer></script>`;
 const notesCssVersion = hashOf('source/css/notes-v2.css');
-const notesJsVersion = hashOf('source/js/notes-v2.js');
 const notesStyle = `<link rel="stylesheet" href="${siteRoot}css/notes-v2.css?v=${notesCssVersion}">`;
-const notesScript = `<script src="${siteRoot}js/notes-v2.js?v=${notesJsVersion}" defer></scr` + 'ipt>';
-const treeJsVersion = hashOf('source/js/notes-tree.js');
-const treeScript = `<script src="${siteRoot}js/notes-tree.js?v=${treeJsVersion}" defer></scr` + 'ipt>';
-const shell = `<script src="${siteRoot}js/site-shell.js?v=${shellVersion}" defer></script>`;
+const dataScript = `<script src="${siteRoot}js/siyuan-data.js?v=${dataVersion}" defer></script>`;
+
+function readerScript(name, files) {
+  const source = files.map(file => fs.readFileSync(path.join(hexo.source_dir, 'js', file), 'utf8')).join('\n;\n');
+  const { code } = require('esbuild').transformSync(source, {
+    charset: 'utf8', minify: true, target: 'es2020', legalComments: 'inline',
+  });
+  const version = crypto.createHash('sha256').update(code).digest('hex').slice(0, 12);
+  const asset = `js/${name}.js`;
+  hexo.extend.generator.register(name, () => ({ path: asset, data: code }));
+  return `<script src="${siteRoot}${asset}?v=${version}" defer></script>`;
+}
+
+const reader = readerScript('reading-tools', ['site-shell.js', 'polish.js', 'site-search.js']);
+const notes = readerScript('note-tools', ['siyuan-knowledge.js', 'notes-v2.js', 'notes-tree.js']);
 // SVG 版 favicon：比 32px PNG 缩放后清晰，也和另外三个站点的字母方块形成区分。
 // NexT 的 favicon 配置只认 png / ico，SVG 只能在这里补一条；它排在已有 icon 之后，
 // 支持 SVG 的浏览器会自动优先用它，不支持的仍回落到 _config.next.yml 里的 PNG。
-const searchCssVersion = hashOf('source/css/site-search.css');
-const searchJsVersion = hashOf('source/js/site-search.js');
-const searchStyle = `<link rel="stylesheet" href="${siteRoot}css/site-search.css?v=${searchCssVersion}">`;
-const searchScript = `<script src="${siteRoot}js/site-search.js?v=${searchJsVersion}" defer></scr` + 'ipt>';
 const faviconSvg = `<link rel="icon" type="image/svg+xml" href="${siteRoot}images/favicon-blog.svg?v=16" sizes="any">`;
 /* RSS/Atom 自动发现：阅读器打开任意页面都能自己找到 /atom.xml。 */
 const feedLink = `<link rel="alternate" type="application/atom+xml" title="学习与思考" href="${siteRoot}atom.xml">`;
-const knowledge = `<script src="${siteRoot}js/siyuan-data.js?v=${dataVersion}" defer></script><script src="${siteRoot}js/siyuan-knowledge.js?v=${knowledgeVersion}" defer></script>`;
 
 ['home', 'post', 'page', 'archive', 'tag', 'category'].forEach(type => {
-  hexo.extend.injector.register('body_end', shell, type);
-  hexo.extend.injector.register('body_end', polishScript, type);
+  hexo.extend.injector.register('body_end', reader, type);
   hexo.extend.injector.register('head_begin', faviconSvg, type);
   hexo.extend.injector.register('head_end', feedLink, type);
-  // 搜索是全站入口，四类页面都挂上；索引 json 要等到第一次打开才拉。
-  hexo.extend.injector.register('head_end', searchStyle, type);
-  hexo.extend.injector.register('body_end', searchScript, type);
 });
 
 hexo.extend.filter.register('after_render:html', (html, locals) => {
   const path = locals?.path || '';
   if (!path.startsWith('siyuan/')) return html;
   return html.replace('</head>', notesStyle + '</head>')
-    .replace('</body>', knowledge + notesScript + treeScript + '</body>');
+    .replace('</body>', dataScript + notes + '</body>');
 });
 
 /* 关掉 JavaScript 时：首页列表、笔记的目录树、侧栏卡片都不出现，
