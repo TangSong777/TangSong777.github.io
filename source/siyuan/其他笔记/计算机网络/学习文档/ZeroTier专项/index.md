@@ -40,7 +40,7 @@ categories:
 |Network|一个逻辑虚拟网络，有 Network ID 和成员策略|
 |Node / Peer|加入网络的设备（ZeroTier 节点）|
 |Controller|负责网络成员认证、地址分配与网络配置分发（托管网络经 ZeroTier Central 管理）|
-|Managed IP|控制器分配给节点的虚拟 IP（本环境 `192.168.195.x`）|
+|Managed IP|控制器分配给节点的虚拟 IP（本环境 `192.0.2.x`）|
 |Managed Route|向成员下发的目标网络路由（如 `████ via ████`）|
 |NAT traversal|尝试穿越两端 NAT 建立直连（P2P 打洞）|
 |Relay|直连失败时通过中继转发，性能与延迟可能不同|
@@ -54,7 +54,7 @@ ZeroTier 不是魔法 VPN：它仍依赖底层 Internet，仍要经过本机路�
 
 ### 1.3 虚拟网络模型（Overlay 与物理地址的区分）
 
-> 每个成员通过 ZeroTier 虚拟接口获得**虚拟 IP**（本环境 `192.168.195.x`）；虚拟 IP ≠ 物理网卡 IP，也不是宿舍 LAN 地址。
+> 每个成员通过 ZeroTier 虚拟接口获得**虚拟 IP**（本环境 `192.0.2.x`）；虚拟 IP ≠ 物理网卡 IP，也不是宿舍 LAN 地址。
 
 - **物理网络（Underlay）** ：宿舍 Internet 与实验室 Internet 各自真实网络互连，提供底层 IP 连通性。
 - **ZeroTier 网络（Overlay）** ：成员在虚拟接口上获得 `████`​ 的地址（AX6 `.195.4`​、笔记本 `.195.2`）。
@@ -92,7 +92,7 @@ ZeroTier 不是魔法 VPN：它仍依赖底层 Internet，仍要经过本机路�
 
 ### 4.2 纯路由方案（需回程路由）
 
-关闭 NAT 时，家庭设备回复的目标是 `192.168.195.x`（真实客户端），必须在家庭 LAN 网关配置回程路由：
+关闭 NAT 时，家庭设备回复的目标是 `192.0.2.x`（真实客户端），必须在家庭 LAN 网关配置回程路由：
 
 ```
 ████ via ████
@@ -208,7 +208,7 @@ Ethernet：10~25    WLAN：20~50    ZeroTier：5000
 不使用 Managed Route 时的替代方案：
 
 ```
-route -p add 192.168.6.0 mask 255.255.255.0 ████ metric 5000
+route -p add 192.0.2.0 mask 255.255.255.0 ████ metric 5000
 ```
 
 ### 6.3 双场景路由选择
@@ -223,7 +223,7 @@ route -p add 192.168.6.0 mask 255.255.255.0 ████ metric 5000
 ```powershell
 ping ████
 tracert ████
-route print -4 | findstr 192.168.6
+route print -4 | findstr 192.0.2
 Get-NetIPInterface -AddressFamily IPv4
 ```
 
@@ -311,7 +311,7 @@ ssh [已隐藏 SSH 地址]
 
 1. 玩家安装 ZeroTier 客户端，加入网络 `[已隐藏 Network ID]`，管理员在 Central 授权其设备。
 2. 为玩家下发 Managed Route `████ via ████`，或玩家端手动加静态路由。
-3. MC 服务器填局域网 IP（如 `192.168.6.x`​），端口 `25565`。
+3. MC 服务器填局域网 IP（如 `192.0.2.x`​），端口 `25565`。
 4. 前提：MC 服务端监听 `0.0.0.0`​，防火墙放行 `zerotier→lan`​ 的 `25565`。
 5. 注意：NAT 方案下玩家来源统一显示为 `████`；需区分玩家真实 IP 时改用纯路由 + 回程路由。
 
@@ -357,7 +357,7 @@ NAS / 服务器 ████00 收到请求并回复
 |加入同一 Network 需要什么|网络 ID + Controller 授权，获得虚拟网段内地址|
 |为什么这里不用 Managed Route|客户端路由由 Windows 本地静态路由控制，更简单可控、可迁移|
 |NAT 方案下家庭设备看到的来源|统一为 `████`（无法区分真实客户端）|
-|回程路由解决什么|纯路由模式下家庭设备回复 `192.168.195.x` 的路径可达问题|
+|回程路由解决什么|纯路由模式下家庭设备回复 `192.0.2.x` 的路径可达问题|
 |能 ping 通 `████` 等于什么|只等于 ZeroTier 节点可达；验收要 ping 家庭内网真实设备|
 
 ## 附录：学习笔记与心得

@@ -28,10 +28,10 @@ Set-NetIPInterface -InterfaceAlias "ZeroTier One [[已隐藏 Network ID]]" `
   -InterfaceMetric 5000
 
 # 2. 删除可能异常/旧的家庭 LAN 路由
-route delete 192.168.6.0
+route delete 192.0.2.0
 
 # 3. 重新添加持久路由
-route -p add 192.168.6.0 mask 255.255.255.0 ████ metric 5000
+route -p add 192.0.2.0 mask 255.255.255.0 ████ metric 5000
 
 # 4. 测试 ZeroTier 到 OpenWrt
 ping ████
@@ -70,13 +70,13 @@ ping ████
 |OpenWrt|LAN|████|
 |OpenWrt|ZeroTier|████|
 |笔记本|ZeroTier|████|
-|笔记本|LAN（在家时）|192.168.6.x（如 .2）|
+|笔记本|LAN（在家时）|192.0.2.x（如 .2）|
 |家庭设备|LAN|████（示例）|
 
 ### 2.2 在家场景拓扑
 
 ```
-笔记本 192.168.6.x
+笔记本 192.0.2.x
    |
    | Ethernet / WiFi
    v
@@ -116,7 +116,7 @@ OpenWrt LAN ████
 |主路由修改|不需要|需要下发静态路由|
 |配置复杂度|低|高|
 |稳定性|最高|依赖回程路由正确|
-|设备可见来源 IP|全部显示为 ████|可见真实 192.168.195.x|
+|设备可见来源 IP|全部显示为 ████|可见真实 192.0.2.x|
 
 **原因**：OpenWrt 的 ZeroTier 插件内置"自动允许客户端 NAT"功能，开启后自动解决回程路由问题，家庭环境无需改动任何设备。
 
@@ -199,7 +199,7 @@ ZeroTier IPv4 Metric：5000
 不使用 Managed Route，因此需手动添加持久路由：
 
 ```
-route -p add 192.168.6.0 mask 255.255.255.0 ████ metric 5000
+route -p add 192.0.2.0 mask 255.255.255.0 ████ metric 5000
 ```
 
 含义：访问家庭 LAN `████`​ 时，下一跳为 OpenWrt 的 ZeroTier 地址 `████`。
@@ -244,7 +244,7 @@ tracert ████   # 经过 ████ 进入家庭 LAN
 ### 6.3 确认路由表
 
 ```powershell
-route print -4 | findstr 192.168.6
+route print -4 | findstr 192.0.2
 Get-NetIPInterface -AddressFamily IPv4
 ```
 
