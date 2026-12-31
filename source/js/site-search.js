@@ -37,13 +37,16 @@
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
-  function mark(text, terms) {
-    var safe = escapeHtml(text);
-    terms.forEach(function (term) {
-      if (!term) return;
-      safe = safe.replace(new RegExp('(' + escapeRegExp(escapeHtml(term)) + ')', 'gi'), '<mark>$1</mark>');
-    });
-    return safe;
+  function highlighter(terms) {
+    var pattern = new RegExp('(' + terms.slice().sort(function (a, b) {
+      return b.length - a.length;
+    }).map(escapeRegExp).join('|') + ')', 'gi');
+    return function mark(text) {
+      return String(text).split(pattern).map(function (part, index) {
+        var escaped = escapeHtml(part);
+        return index % 2 ? '<mark>' + escaped + '</mark>' : escaped;
+      }).join('');
+    };
   }
 
   function load() {
@@ -152,6 +155,7 @@
   function render(terms) {
     var rows = search(terms.join(' '));
     activeIndex = -1;
+    resultBox.scrollTop = 0;
 
     if (!terms.length) {
       setStatus('');
@@ -176,6 +180,7 @@
 
     var html = '';
     var index = 0;
+    var mark = highlighter(terms);
     groups.forEach(function (group) {
       html += '<p class="site-search-sep">' + group.label + ' · ' + group.items.length + '</p>';
       html += '<ul class="site-search-list">';
@@ -192,10 +197,10 @@
           }
         }
         html += '<li><a href="' + escapeHtml(item.u) + '" data-index="' + index + '">';
-        html += '<span class="site-search-title">' + mark(item.t, terms) + '</span>';
+        html += '<span class="site-search-title">' + mark(item.t) + '</span>';
         if (item.g) html += '<span class="site-search-group">' + escapeHtml(item.g) + '</span>';
-        if (heading) html += '<span class="site-search-heading">' + mark(heading, terms) + '</span>';
-        if (item.s) html += '<span class="site-search-excerpt">' + mark(item.s, terms) + '</span>';
+        if (heading) html += '<span class="site-search-heading">' + mark(heading) + '</span>';
+        if (item.s) html += '<span class="site-search-excerpt">' + mark(item.s) + '</span>';
         html += '</a></li>';
         index += 1;
       });
@@ -212,8 +217,15 @@
   function moveActive(delta) {
     var links = resultBox.querySelectorAll('.site-search-list a');
     if (!links.length) return;
+    if (activeIndex >= 0) {
+      links[activeIndex].classList.remove('is-active');
+      links[activeIndex].removeAttribute('aria-current');
+    }
+    if (activeIndex < 0 && delta < 0) activeIndex = 0;
     activeIndex = (activeIndex + delta + links.length) % links.length;
-    for (var i = 0; i < links.length; i += 1) links[i].classList.toggle('is-active', i === activeIndex);
+    links[activeIndex].classList.add('is-active');
+    links[activeIndex].setAttribute('aria-current', 'true');
+    setStatus((activeIndex + 1) + ' / ' + links.length + ' · ' + links[activeIndex].querySelector('.site-search-title').textContent);
     links[activeIndex].scrollIntoView({ block: 'nearest' });
   }
 
@@ -221,12 +233,16 @@
     if (!overlay) return;
     var node = overlay;
     overlay = null;
+    node.inert = true;
     node.classList.remove('is-open');
     document.body.classList.remove('site-search-open');
-    window.setTimeout(function () {
-      if (node.parentNode) node.parentNode.removeChild(node);
-    }, 180);
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
+    var animations = node.getAnimations ? node.getAnimations() : [];
+    if (animations.length) {
+      Promise.allSettled(animations.map(function (a) { return a.finished; })).then(function () { node.remove(); });
+    } else node.remove();
+    if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
+    input = resultBox = statusBox = null;
+    activeIndex = -1;
     lastFocus = null;
   }
 
@@ -260,7 +276,10 @@
     input.setAttribute('autocomplete', 'off');
     field.appendChild(input);
 
-    var hint = document.createElement('kbd');
+    var hint = document.createElement('button');
+    hint.type = 'button';
+    hint.setAttribute('aria-label', '关闭搜索');
+    hint.addEventListener('click', close);
     hint.className = 'site-search-kbd';
     hint.textContent = 'Esc';
     field.appendChild(hint);
@@ -289,10 +308,14 @@
 
     input.focus();
 
+    var lastQuery = null;
+    var composing = false;
     function updateResults() {
       if (overlay !== panelOverlay) return;
       if (items) {
-        render(input.value.trim().toLowerCase().split(/\s+/).filter(Boolean));
+        if (composing || input.value === lastQuery) return;
+        lastQuery = input.value;
+        render(lastQuery.trim().toLowerCase().split(/\s+/).filter(Boolean));
         return;
       }
       if (loading && resultBox.getAttribute('aria-busy') === 'true') return;
@@ -308,9 +331,14 @@
     input.addEventListener('input', function (event) {
       if (!event.isComposing) updateResults();
     });
-    input.addEventListener('compositionend', updateResults);
+    input.addEventListener('compositionstart', function () { composing = true; });
+    input.addEventListener('compositionend', function () {
+      composing = false;
+      updateResults();
+    });
 
     input.addEventListener('keydown', function (event) {
+      if (composing || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'ArrowDown') {
         event.preventDefault();
         moveActive(1);
@@ -327,6 +355,15 @@
       }
     });
 
+    overlay.addEventListener('keydown', function (event) {
+      if (event.key !== 'Tab' || event.isComposing) return;
+      var links = resultBox.querySelectorAll('a[href]');
+      var end = links[links.length - 1] || hint;
+      if (event.shiftKey ? event.target === input : event.target === end) {
+        event.preventDefault();
+        (event.shiftKey ? end : input).focus();
+      }
+    });
     overlay.addEventListener('click', function (event) {
       if (event.target === overlay) close();
     });
@@ -353,6 +390,7 @@
   }
 
   document.addEventListener('keydown', function (event) {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
     var key = (event.key || '').toLowerCase();
     if ((event.ctrlKey || event.metaKey) && key === 'k') {
       event.preventDefault();
