@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { extractArchive } from '../export-siyuan-notebook.mjs';
-import { allowedArticleDraftPath, allowedPublicationPath, installVerified, publicationCommitArgs, repositoryGuardBlockers, rollback, selectPublicationPaths } from '../publish-siyuan-notes.mjs';
+import { allowedArticleDraftPath, allowedPublicationPath, installVerified, publicationCommitArgs, repositoryGuardBlockers, rollback, selectPublicationPaths, worktreeStatus } from '../publish-siyuan-notes.mjs';
 
 async function fixture(t) {
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'notes-publisher-test-'));
@@ -53,6 +53,22 @@ test('note automation blocks unauthorized repository states only',()=>{
   assert.match(repositoryGuardBlockers({...base,origin:'git@github.com:someone/other.git'}),/授权/);
   assert.match(repositoryGuardBlockers({...base,pushUrls:[]}),/唯一的授权/);
   assert.match(repositoryGuardBlockers({...base,trackedPrivate:true}),/已被 Git 跟踪/);
+});
+test('publication preserves complete UTF-8 status across pipe reads and detects actual changes',async t=>{
+  const root=await fixture(t);
+  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'});
+  git('init','--quiet','-b','main');
+  const names=Array.from({length:512},(_,i)=>String(i).padStart(3,'0')+' 学习笔记'.repeat(12)+'📒.md');
+  for(const name of names)await put(root,name,'draft');
+  const expected=git('status','--porcelain=v1','-z','--untracked-files=all');
+  assert.ok(Buffer.byteLength(expected)>65536);
+  assert.equal(await worktreeStatus(root),expected);
+  git('add','--',names[0]);
+  assert.notEqual(await worktreeStatus(root),expected);
+  await put(root,names[0],'edited');
+  const edited=await worktreeStatus(root);
+  assert.ok(edited.startsWith('AM '+names[0]+'\0'));
+  assert.equal(edited,git('status','--porcelain=v1','-z','--untracked-files=all'));
 });
 test('generated outputs are committed alone while unrelated changes stay untouched',async t=>{
   const root=await fixture(t);

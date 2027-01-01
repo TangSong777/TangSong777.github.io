@@ -54,17 +54,26 @@ function command(executable,args,{cwd=repo,capture=false,allowFailure=false}={})
     const child = spawn(executable,args,{cwd,env:{...process.env,GIT_TERMINAL_PROMPT:'0',GCM_INTERACTIVE:'Never'},stdio:capture?['ignore','pipe','pipe']:'inherit'});
     let stdout='', stderr='';
     if(capture) {
-      child.stdout.on('data',data=>{stdout+=data;});
-      child.stderr.on('data',data=>{if(stderr.length<4096) stderr+=data;});
+      // Git can split a UTF-8 path between pipe reads. Decode each stream continuously.
+      child.stdout.setEncoding('utf8').on('data',data=>{stdout+=data;});
+      child.stderr.setEncoding('utf8').on('data',data=>{
+        if(stderr.length<4096) stderr+=data.slice(0,4096-stderr.length);
+      });
     }
     child.once('error',reject);
-    child.once('exit',code=>{
+    // The process can exit while its last stdout/stderr buffers are still queued.
+    child.once('close',code=>{
       if(code!==0 && !allowFailure) reject(new Error(`${executable} ${args[0]} 失败（退出码 ${code}）；详细输出请在本机查看`));
       else resolve({code,stdout,stderr});
     });
   });
 }
 const git = async (...args)=>(await command('git',args,{capture:true})).stdout.trim();
+export async function worktreeStatus(cwd=repo) {
+  const args=['--no-optional-locks','status','--porcelain=v1','-z','--untracked-files=all'];
+  const {stdout}=await command('git',args,{cwd,capture:true});
+  return stdout;
+}
 async function exists(p) {try{await fs.lstat(p);return true;}catch(e){if(e.code==='ENOENT')return false;throw e;}}
 async function atomicJson(p,data) {
   await fs.mkdir(path.dirname(p),{recursive:true,mode:0o700});
@@ -254,7 +263,7 @@ async function main() {
     if(publish)await prepareGit();
     await pruneOldRuns();
     const head=await git('rev-parse','HEAD');
-    const status=await git('status','--porcelain','--untracked-files=all');
+    const status=await worktreeStatus();
     const originalManifest=await fileManifest(repo);
     const previous=await loadData(repo);
     const startedAt=new Date().toISOString();
@@ -284,7 +293,9 @@ async function main() {
         report.status='preview-passed';report.preview=stage;
         console.log(`[预演通过] ${stage}`);return;
       }
-      if(head!==await git('rev-parse','HEAD') || status!==await git('status','--porcelain','--untracked-files=all') || !equalManifests(originalManifest,await fileManifest(repo)))throw new Error('构建期间仓库发生变化，停止安装生成物');
+      if(head!==await git('rev-parse','HEAD'))throw new Error('构建期间 HEAD 发生变化，停止安装生成物');
+      if(status!==await worktreeStatus())throw new Error('构建期间工作区状态发生变化，停止安装生成物');
+      if(!equalManifests(originalManifest,await fileManifest(repo)))throw new Error('构建期间生成文件发生变化，停止安装生成物');
       if(equalManifests(originalManifest,expectedManifest)) {
         report.status='unchanged';console.log('[无变化] 公开内容一致，不创建空提交');
         await fs.rm(stage,{recursive:true,force:true});return;
